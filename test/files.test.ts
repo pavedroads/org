@@ -48,7 +48,7 @@ test('every mistake in a list is refused with its line', () => {
   only({ 'repositories.yaml': `${repositories}app-api-ledger: treasury\n` }, 'repositories.yaml:11:', /There is no team treasury/)
   only({ 'repositories.yaml': `${repositories}app-api-ledger: {team: settlement, visible: public}\n` }, 'repositories.yaml:11:', /visible is no word of this list/)
   only({ 'repositories.yaml': repositories.replace('team-checkout: checkout', 'team-checkout: merchants') }, 'repositories.yaml:6:', /the wiki of checkout/)
-  only({ 'repositories.yaml': repositories.replace('app-api-refunds: checkout', 'app-api-refunds: {team: checkout, visibility: private}') }, 'repositories.yaml:2:', /app-api-refunds can't be private. Only porthos-results is/)
+  only({ 'repositories.yaml': repositories.replace('app-api-refunds: checkout', 'app-api-refunds: {team: checkout, visibility: private}') }, 'repositories.yaml:2:', /app-api-refunds can't be private. Only security-porthos-results is/)
   assert.match(said({ 'accounts.yaml': accounts.replace('owen-price: 14', 'owen-price:') })[0]!, /^accounts.yaml:6: owen-price needs the number/)
   only({ 'accounts.yaml': `${accounts}somebody: 14\n` }, 'accounts.yaml:16:', /same number as owen-price/)
   only({ 'accounts.yaml': accounts.replace('owen-price: 14\n', '') }, 'teams/checkout.yaml:12:', /owen-price has no number in accounts.yaml/)
@@ -70,7 +70,7 @@ test('a repository ends on the day itself, and the platform keeps what it stands
   const ends = (name: string, day: string) => ({ 'repositories.yaml': FILES['repositories.yaml']!.replace(new RegExp(`^${name}: (.*)$`, 'm'), `${name}: {team: $1, retired: ${day}}`) })
   only(ends('app-api-refunds', '2027-03-31'), 'repositories.yaml:2:', /app-api-refunds becomes read-only as soon as this line is merged, so retired takes no day after today, 2026-12-25/)
   assert.deepEqual(said(ends('app-api-refunds', TODAY)), [])
-  for (const name of ['org', 'deployments']) only(ends(name, TODAY), 'repositories.yaml:', new RegExp(`The platform can't do without ${name}, so it can't end`))
+  for (const name of ['org', 'platform-deployments']) only(ends(name, TODAY), 'repositories.yaml:', new RegExp(`The platform can't do without ${name}, so it can't end`))
 })
 
 test('a guest who has gone leaves with the number, or GitHub would invite them again', () => {

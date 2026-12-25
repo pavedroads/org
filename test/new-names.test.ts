@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { check } from '../programs/check.ts'
-import { readYaml } from '../programs/files.ts'
+import { olderName, readYaml } from '../programs/files.ts'
 import { forEverybody } from '../programs/people.ts'
 import { plan } from '../programs/plan.ts'
 import { FILES, folderWith, inTeam, run, settled, TODAY, type Files, type Run } from './company.ts'
@@ -31,11 +31,12 @@ test('the words are those of specs, to the letter', () => {
 })
 
 /** GitHub, and what the last run saw, right before these repositories got their new names. No run makes that any more, because the check refuses such a list. */
-async function early(...names: string[]): ReturnType<typeof settled> {
-  const { hub, before } = await settled({ 'repositories.yaml': list })
+const early = (...names: string[]) => earlyWith({ 'repositories.yaml': list }, names.length ? names : ['app-api-refunds'])
+async function earlyWith(files: Files, names: string[]): ReturnType<typeof settled> {
+  const { hub, before } = await settled(files)
   let seen = JSON.stringify(before.seen)
-  for (const name of names.length ? names : ['app-api-refunds']) {
-    const old = name.replace(/^app-[a-z]+-/, '')
+  for (const name of names) {
+    const old = olderName(name)!
     hub.notYet(name, old)
     seen = seen.replaceAll(name, old)
   }
@@ -106,10 +107,10 @@ test('An app that has ended keeps the name of its repository', () => {
 })
 
 /** What the check says when the line `approval` in where.yaml says this. */
-function said(line: string, now: Files): string[] {
+function said(line: string, now: Files, before = BEFORE): string[] {
   const folder = folderWith(now)
   writeFileSync(join(folder, 'settings/rules/where.yaml'), `wiki: everywhere\ntags: everywhere\nmain: everywhere\napproval: ${line}\nversions: nowhere\nstarts: everywhere\n`)
-  return check(folder, folderWith(BEFORE), TODAY).map(one => `${one.file}:${one.line}: ${one.text}`)
+  return check(folder, folderWith(before), TODAY).map(one => `${one.file}:${one.line}: ${one.text}`)
 }
 
 test('A list still says the old name', () => {
@@ -153,7 +154,7 @@ test('Somebody puts the name in quotes: a line has the one form that all our pro
   assert.deepEqual(no(all(list.replaceAll(/^(?=.)/gm, '  '))), [like('org: security')])
   assert.deepEqual(no(all(JSON.stringify(readYaml('repositories.yaml', list).value))), [like('org: security')])
   assert.deepEqual(no(all(`---\n${list}`)), [like('app-api-loyalty: merchants')])
-  assert.deepEqual(no(all(`${list}'porthos-results': {team: security, visibility: private}\n`)), [like('porthos-results: {team: security, visibility: private}')])
+  assert.deepEqual(no(all(`${list}'security-porthos-results': {team: security, visibility: private}\n`)), [like('security-porthos-results: {team: security, visibility: private}')])
   // The name from before of a wiki stands in the file of its team, so the line to write does not say it.
   assert.deepEqual(no({ 'repositories.yaml': list.replace('team-checkout: checkout', '"team-checkout": checkout'), 'teams/checkout.yaml': `was: tills\n${FILES['teams/checkout.yaml']}` }), [like('team-checkout: checkout')])
   // What everybody can read stays right: a remark, an empty line, blanks at the end or in the braces.
@@ -385,4 +386,75 @@ test('the answer to the new name gets lost on the way: asking again does no harm
   const after = await run(hub, folderWith(refunds(NEW)), { before: before.seen, fetch })
   assert.ok(after.good, after.said.join('\n'))
   assert.deepEqual(hub.done, [RENAMED, RENAMED], 'GitHub leads the second one on')
+})
+
+/** Our own ten with the team in front of their names, and the team that answers for each. */
+const OURS: Record<string, string> = {
+  'platform-agents': 'platform', 'platform-clusters': 'platform', 'platform-deployments': 'platform', 'platform-golden-paths': 'platform', 'platform-images': 'platform', 'platform-pave': 'platform', 'platform-workflows': 'platform',
+  'security-guardrails': 'security', 'security-porthos': 'security', 'security-porthos-results': 'security'
+}
+const old = (name: string) => name.replace(/^(platform|security)-/, ''), names = Object.keys(OURS)
+/** The list with these ten: before their new names, in the change that brings them, and once GitHub has them. */
+function ten(when: 'before' | 'now' | 'later', ...change: [string, string][]): Files {
+  const lines = names.map(name => {
+    const more = [`team: ${OURS[name]}`, ...(when === 'now' ? [`was: ${old(name)}`] : []), ...(name === 'security-porthos-results' ? ['visibility: private'] : [])]
+    return `${when === 'before' ? old(name) : name}: ${more.length > 1 ? `{${more.join(', ')}}` : OURS[name]}\n`
+  })
+  return { 'repositories.yaml': change.reduce((text, [from, to]) => { assert.ok(text.includes(from), from); return text.replace(from, to) }, list.replace('platform-deployments: platform\n', lines.join(''))) }
+}
+
+test('Our own ten get the team in front of their names', async () => {
+  assert.deepEqual(no(ten('now'), ten('before')), [])
+  const { hub, before } = await earlyWith(ten('later'), names), folder = folderWith(ten('now')), were = names.map(name => all(hub.repos.get(old(name))!)), others = [...hub.repos.values()].filter(one => !names.some(name => old(name) === one.name)).map(all)
+  // Below the pull request stand these ten, and nothing else.
+  assert.deepEqual((await plan(folder, before.seen)).split('\n').filter(line => line.startsWith('  ') || line.startsWith('Somebody')), names.map(name => `  ${old(name)} is called ${name} from now on`))
+  const after = await run(hub, folder, { before: before.seen })
+  assert.ok(after.good, after.said.join('\n'))
+  assert.deepEqual(hub.done, names.map(name => `PATCH /repos/pavedroads/${old(name)}`))
+  assert.deepEqual(hub.changes.filter(one => one.method === 'PATCH').map(one => one.body), names.map(name => ({ name })), 'one call for each, with the name alone in it')
+  assert.deepEqual(names.map(name => all(hub.repos.get(name)!)), were)
+  assert.deepEqual([...hub.repos.values()].filter(one => !names.includes(one.name)).map(all), others)
+  assert.deepEqual(Object.fromEntries(hub.repos.get('platform-deployments')!.teams), { platform: 'pull' }, 'only Pave writes there, whatever it is called')
+  // The next run finds nothing to do, and neither does the one after `was` has gone.
+  let last = after
+  for (const when of ['now', 'later', 'later'] as const) {
+    hub.changes.length = 0
+    last = await run(hub, folderWith(ten(when)), { before: forEverybody(last.seen, folder) })
+    assert.ok(last.good && nothing(last), last.said.join('\n'))
+    assert.deepEqual(hub.done, [], when)
+  }
+})
+
+test('was of one of our own is its name without the team, and goes once GitHub has the new one', () => {
+  const only = (was: string) => `was names the same repository, so in the line of platform-pave it can only be pave, and not ${was}.`
+  for (const was of ['portal', 'agents', 'refunds', 'Pave', 'platform-pave', 'security-pave']) assert.deepEqual(no(ten('now', ['was: pave}', `was: ${was}}`]), ten('before')), [only(was)])
+  for (const name of ['handbook', 'specs']) assert.deepEqual(no(ten('now', ['org: security\n', `org: security\n${name}: {team: platform, was: paper}\n`]), ten('before')), [`Others ask for ${name} by its name, so it keeps it: take was out.`])
+  assert.deepEqual(no(ten('later'), ten('now')), [])
+  assert.deepEqual(no(ten('now', ['was: pave}', 'was: pave, retired: 2026-12-25}']), ten('before')), ["The platform can't do without platform-pave, so it can't end."])
+  // The name alone is no line of ours any more. Only the files from before may still say it.
+  assert.deepEqual(check(folderWith(ten('later', ['platform-pave: platform', 'pave: platform'])), undefined, TODAY).map(one => one.text.slice(0, 43)), ["pave can't be the repository of an app, so "])
+  // It never comes back, and it is never left out from the start.
+  assert.deepEqual(no(ten('later', ['platform-pave: platform', 'platform-pave: {team: platform, was: pave}']), ten('later')), ['There never was a repository pave here, so write platform-pave: platform.'])
+  assert.deepEqual(no(ten('now', ['{team: platform, was: pave}', 'platform']), ten('before')), ['pave gets a new name here, so say what it was: platform-pave: {team: platform, was: pave}.'])
+  assert.deepEqual(said('{everywhereBut: [org, pave]}', ten('now'), ten('before')), ['settings/rules/where.yaml:4: pave is called platform-pave from now on, so write the new name into the line approval too.'])
+})
+
+test('was of our own went too early: no empty one takes the place, and nobody loses a right', async () => {
+  const { hub, before } = await earlyWith(ten('later'), names), folder = folderWith(ten('later')), were = [...hub.repos.values()].map(all)
+  const said = names.map(name => `${old(name)} is still called so on GitHub, so the line of ${name} needs was: ${old(name)}. No program makes an empty one in its place: docs/a-repository-gets-a-new-name.md.`)
+  const below = await plan(folder, before.seen)
+  for (const line of said) assert.ok(below.includes(`Somebody has to look (security): ${line}`), below)
+  let last = before.seen
+  for (const turn of ['first', 'second']) {
+    const after = await run(hub, folder, { before: last })
+    assert.equal(after.good, false, turn)
+    assert.deepEqual(after.notes.filter(note => /still called so/.test(note.say)).map(note => note.say), said, turn)
+    assert.deepEqual(hub.done, [], turn)
+    assert.deepEqual([...hub.repos.values()].map(all), were, turn)
+    last = forEverybody(after.seen, folder)
+  }
+  // With `was` in the lines again they get their names.
+  const mended = await run(hub, folderWith(ten('now')), { before: last })
+  assert.ok(mended.good, mended.said.join('\n'))
+  assert.deepEqual(hub.done, names.map(name => `PATCH /repos/pavedroads/${old(name)}`))
 })

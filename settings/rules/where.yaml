@@ -4,7 +4,7 @@
 #
 # The order in which they go on, so that nobody is locked out:
 #   1. `main`. It stands everywhere.
-#   2. `approval`, the check inside `main`. It stands in the apps, also in each new one, and in `deployments`, where Pave merges.
+#   2. `approval`, the check inside `main`. It stands in the apps, also in each new one, and in `platform-deployments`, where Pave merges.
 #      Last in our own tools and lists: there a yes needs a real person with a passkey, so an owner registers the first one before.
 #   3. `versions` last, because from then on only Pave makes one, and nobody gets around that, owners neither. It stands everywhere but in our seven tools.
 #      There it would leave nobody who can bring one out: a person makes the first version of each tool by hand,
@@ -14,7 +14,7 @@
 wiki: everywhere
 tags: everywhere
 main: everywhere
-approval: {everywhereBut: [.github, agents, app-api-practice-letters, clusters, golden-paths, guardrails, handbook, images, org, pave, porthos, specs, workflows]}
-versions: {everywhereBut: [agents, clusters, golden-paths, guardrails, pave, porthos, workflows]}
+approval: {everywhereBut: [.github, app-api-practice-letters, handbook, org, platform-agents, platform-clusters, platform-golden-paths, platform-images, platform-pave, platform-workflows, security-guardrails, security-porthos, specs]}
+versions: {everywhereBut: [platform-agents, platform-clusters, platform-golden-paths, platform-pave, platform-workflows, security-guardrails, security-porthos]}
 # What may start a workflow (actions.yaml). GitHub takes that list in each repository only.
 starts: everywhere

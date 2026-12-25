@@ -148,7 +148,7 @@ async function compare(github: GitHub, org: Org, wanted: Settings, fetch: typeof
       const tokens = (await github.all(`${O}/personal-access-tokens`)).length, asked = (await github.all(`${O}/personal-access-token-requests`)).length
       if (tokens + asked) click(`there are ${tokens} approved and ${asked} asked for`)
     }
-    if (look === 'images') for (const name of await closedImages(github, fetch)) found.push({ about: 'images', say: `Strangers can't fetch ghcr.io/${ORGANISATION}/${name}. An owner opens it: ${where}.` })
+    if (look === 'images') for (const name of await closedImages(github, fetch, open.find(one => one.name === 'platform-images'))) found.push({ about: 'images', say: `Strangers can't fetch ghcr.io/${ORGANISATION}/${name}. An owner opens it: ${where}.` })
   }
   return found
 }
@@ -243,9 +243,9 @@ export function compareApps(apps: AppLine[], there: Installation[]): Difference[
   return found
 }
 
-/** Our copies of other people's images. Each has a card in the repository `images`, and each has to be open to everybody. */
-async function closedImages(github: GitHub, fetch: typeof globalThis.fetch): Promise<string[]> {
-  const cards = await github.get<{ name: string }[]>(`/repos/${ORGANISATION}/images/contents/`) ?? [], closed: string[] = []
+/** Our copies of other people's images. Each has a card in `platform-images`, and each has to be open to everybody. */
+async function closedImages(github: GitHub, fetch: typeof globalThis.fetch, place?: Place): Promise<string[]> {
+  const cards = place && await github.get<{ name: string }[]>(`/repos/${ORGANISATION}/${place.at}/contents/`) || [], closed: string[] = []
   await Promise.all(cards.map(card => card.name).filter(name => name.endsWith('.yaml')).map(name => `images/${name.replace(/\.yaml$/, '')}`).map(async name => {
     const token = await fetch(`https://ghcr.io/token?service=ghcr.io&scope=repository:${ORGANISATION}/${name}:pull`).then(answer => answer.json()).catch(() => undefined) as { token?: string } | undefined
     const answer = await fetch(`https://ghcr.io/v2/${ORGANISATION}/${name}/tags/list`, { headers: { authorization: `Bearer ${token?.token ?? ''}` } }).catch(() => undefined)

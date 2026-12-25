@@ -49,7 +49,7 @@ test('a new line gets every guard by itself, also with our own where.yaml', () =
   assert.ok(stands(rules, 'starts', fresh))
   // Where `main` is missing stands there by name, and an app never does.
   const without = [...org.repositories.values()].filter(one => !one.private && !one.retired && !one.name.startsWith('team-') && !rulesFor(one, rules).some(rule => rule.name === 'main'))
-  assert.deepEqual(without.map(one => one.name).filter(name => name !== 'deployments'), [])
+  assert.deepEqual(without.map(one => one.name).filter(name => name !== 'platform-deployments'), [])
 })
 
 test('a rule for a repository that nobody knows is refused, whatever the form', () => {
@@ -221,9 +221,9 @@ test('nothing is left of the last look: nobody loses anything, no repository is 
   assert.ok(next.said.some(line => line.includes('app-api-refunds was on GitHub, and is not there any more')))
 })
 
-test('in deployments only Pave writes', async () => {
+test('in platform-deployments only Pave writes', async () => {
   const { hub } = await settled()
-  assert.deepEqual(Object.fromEntries(hub.repos.get('deployments')!.teams), { platform: 'pull' })
+  assert.deepEqual(Object.fromEntries(hub.repos.get('platform-deployments')!.teams), { platform: 'pull' })
 })
 
 test('a repository is set again after a click', async () => {
@@ -234,13 +234,13 @@ test('a repository is set again after a click', async () => {
 })
 
 test('a private repository gets no rules on the Free plan, and nobody makes it public by a program', async () => {
-  const files = { 'repositories.yaml': `${repositories}porthos-results: {team: security, visibility: private}\n` }, hub = github()
-  hub.repo('porthos-results', { private: true })
+  const files = { 'repositories.yaml': `${repositories}security-porthos-results: {team: security, visibility: private}\n` }, hub = github()
+  hub.repo('security-porthos-results', { private: true })
   const first = await run(hub, folderWith(files))
   assert.ok(first.good, first.said.join('\n'))
-  assert.deepEqual(Object.fromEntries(hub.repos.get('porthos-results')!.teams), { security: 'push' })
-  const opened = await run(hub, folderWith({ 'repositories.yaml': `${repositories}porthos-results: security\n` }), { before: first.seen })
-  assert.equal(hub.repos.get('porthos-results')!.private, true)
+  assert.deepEqual(Object.fromEntries(hub.repos.get('security-porthos-results')!.teams), { security: 'push' })
+  const opened = await run(hub, folderWith({ 'repositories.yaml': `${repositories}security-porthos-results: security\n` }), { before: first.seen })
+  assert.equal(hub.repos.get('security-porthos-results')!.private, true)
   assert.equal(opened.good, false)
 })
 

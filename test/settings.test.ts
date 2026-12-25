@@ -8,8 +8,8 @@ import { readSettings } from '../programs/settings-files.ts'
 import { FILES, folderWith } from './company.ts'
 import { Settings } from './github-settings.ts'
 
-const NAMES = ['org', 'app-api-refunds', 'app-api-payouts', 'app-web-merchant-app', 'deployments', 'images']
-const LISTS = { 'repositories.yaml': `${FILES['repositories.yaml']}images: platform\n` }
+const NAMES = ['org', 'app-api-refunds', 'app-api-payouts', 'app-web-merchant-app', 'platform-deployments', 'platform-images']
+const LISTS = { 'repositories.yaml': `${FILES['repositories.yaml']}platform-images: platform\n` }
 
 function github(names = NAMES): Settings {
   const hub = new Settings()
@@ -97,6 +97,28 @@ test('a new name alone calls nobody', async () => {
     const { details, good } = await run(hub, folder, { before, open: false })
     assert.deepEqual([good, details], [true, []], when)
     assert.equal(hub.repos.get(when === 'before' ? 'app-api-refunds' : 'refunds')!.rulesets.find(one => one.name === 'tags')!.conditions.ref_name.include[0], 'refs/tags/another-*', when)
+  }
+})
+
+test('our own get their new names in this minute: every rule stays, every image is still looked at, and nobody is called for the names', async () => {
+  const lines = (text: string) => ({ 'repositories.yaml': LISTS['repositories.yaml'].replace(/^platform-(deployments|images): platform$/gm, text) }), where = 'settings/rules/where.yaml'
+  const before = folderWith(lines('$1: platform')), folder = folderWith(lines('platform-$1: {team: platform, was: $1}'))
+  writeFileSync(join(before, where), readFileSync(join(folder, where), 'utf8').replaceAll('"platform-images"', '"images"'))
+  for (const when of ['before', 'after', 'in the middle']) {
+    const hub = await settled(), all = () => JSON.stringify([...hub.repos.values()].map(({ id, rulesets, policies }) => [id, rulesets, policies]).sort())
+    for (const name of ['deployments', 'images']) hub.notYet(`platform-${name}`, name)
+    const were = all(), rename = async () => { for (const name of ['deployments', 'images']) await hub.fetch(`https://api.github.com/repos/pavedroads/${name}`, { method: 'PATCH', body: `{"name": "platform-${name}"}` }) }
+    hub.images.set('images/node-26', false)
+    if (when === 'before') await rename()
+    const fetch: typeof globalThis.fetch = async (input, init) => {
+      const answer = await hub.fetch(input, init)
+      if (when === 'in the middle' && String(input).includes('/orgs/pavedroads/repos') && !hub.repos.has('platform-images')) await rename()
+      return answer
+    }
+    const { details } = await run(hub, folder, { before, open: false, fetch })
+    assert.deepEqual(details, ["Strangers can't fetch ghcr.io/pavedroads/images/node-26. An owner opens it: the page of the package, Package settings."], when)
+    assert.equal(all(), were, when)
+    assert.ok(hub.changes.every(one => one.method === 'PATCH' && Object.keys(one.body).join() === 'name'), when)
   }
 })
 
@@ -232,10 +254,10 @@ test('an app that nobody has thought of yet has every rule from its first day: a
   for (const name of ['main', 'tags']) assert.deepEqual(rule(hub, 'app-api-brand-new', name).bypass_actors, [], `nobody gets around ${name}`)
 })
 
-test('what runs changes only with a yes: deployments asks for the check too, and nobody gets around it', async () => {
+test('what runs changes only with a yes: platform-deployments asks for the check too, and nobody gets around it', async () => {
   const hub = github(), folder = folderWith(LISTS)
   await run(hub, folder, { only: ['rules'] })
-  const { rules, bypass_actors } = rule(hub, 'deployments', 'main')
+  const { rules, bypass_actors } = rule(hub, 'platform-deployments', 'main')
   assert.deepEqual(rules.find((one: { type: string }) => one.type === 'required_status_checks')?.parameters.required_status_checks, [{ context: 'approval', integration_id: 6385411 }])
   assert.deepEqual(bypass_actors, [])
 })
