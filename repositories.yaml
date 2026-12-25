@@ -11,6 +11,7 @@ images: platform
 ledger: settlement
 org: security
 pave: platform
+payouts: settlement
 porthos: security
 porthos-results: {team: security, visibility: private}
 practice-letters: checkout
