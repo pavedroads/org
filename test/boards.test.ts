@@ -153,7 +153,7 @@ test('a run that breaks off after making a board does not make a second one', as
 test('Checkout\'s first pages: the wiki is there, with its rules, and its people can write', async () => {
   const { hub } = await settled(), wiki = hub.repos.get('team-checkout')!
   assert.deepEqual(wiki.commits, ['Initial commit'], 'GitHub makes the front page, and Pave writes the others')
-  assert.deepEqual(wiki.rulesets.map(rule => rule.name).sort(), ['tags', 'wiki'])
+  assert.deepEqual(wiki.rulesets.map(rule => rule.name).sort(), ['tags', 'versions', 'wiki'])
   assert.match(wiki.description, /^Checkout: Takes payments\./)
 })
 

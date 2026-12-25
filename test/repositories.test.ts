@@ -31,12 +31,12 @@ test('Leila starts refunds', async () => {
   const after = await run(hub, folderWith(), { before: before.seen, wait })
   assert.ok(after.good, after.said.join('\n'))
   assert.deepEqual(hub.done.filter(line => line.includes('refunds')), [
-    'PATCH /repos/pavedroads/refunds', 'PATCH /repos/pavedroads/refunds', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/actions/policies', 'PUT /orgs/pavedroads/teams/checkout/repos/pavedroads/refunds'
+    'PATCH /repos/pavedroads/refunds', 'PATCH /repos/pavedroads/refunds', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/actions/policies', 'PUT /orgs/pavedroads/teams/checkout/repos/pavedroads/refunds'
   ], 'the team comes last')
   assert.equal(hub.done[0], 'POST /orgs/pavedroads/repos')
   const repo = hub.repos.get('refunds')!
   assert.deepEqual([repo.private, repo.allow_squash_merge, repo.allow_merge_commit, repo.allow_rebase_merge, repo.has_wiki, repo.description], [false, true, false, false, false, 'Gives customers their money back'])
-  assert.deepEqual(repo.rulesets.map(rule => rule.name).sort(), ['main', 'tags'])
+  assert.deepEqual(repo.rulesets.map(rule => rule.name).sort(), ['main', 'tags', 'versions'])
   assert.deepEqual(repo.policies.map((one: { name: string }) => one.name), ['starts'])
   assert.deepEqual(Object.fromEntries(repo.teams), { checkout: 'push' })
 })
@@ -44,7 +44,8 @@ test('Leila starts refunds', async () => {
 test('a new line gets every guard by itself, also with our own where.yaml', () => {
   const { org, rules, problems } = readAll(join(import.meta.dirname, '..'), TODAY), fresh = { name: 'a-new-app', team: 'checkout', private: false }
   assert.deepEqual(problems, [])
-  assert.deepEqual(rulesFor(fresh, rules).map(rule => rule.name).filter(name => name !== 'versions'), ['main', 'tags'])
+  assert.deepEqual(rulesFor(fresh, rules).map(rule => rule.name), ['main', 'tags', 'versions'])
+  assert.match(JSON.stringify(rulesFor(fresh, rules)[0]), /"context":"approval"/)
   assert.ok(stands(rules, 'starts', fresh.name))
   // Where `main` is missing stands there by name, and an app never does.
   const without = [...org.repositories.values()].filter(one => !one.private && !one.retired && !one.name.startsWith('team-') && !rulesFor(one, rules).some(rule => rule.name === 'main'))
@@ -72,7 +73,7 @@ test('no team gets in before the files and the rules are there', async () => {
   // The same with the list of what may start a workflow.
   hub.trouble.push({ method: 'POST', path: /ledger\/actions\/policies/, answer: { status: 422, body: { message: 'Validation Failed' } } })
   await run(hub, folderWith(files), { before: waits.seen })
-  assert.deepEqual([hub.repos.get('ledger')!.teams.size, hub.repos.get('ledger')!.rulesets.length], [0, 2])
+  assert.deepEqual([hub.repos.get('ledger')!.teams.size, hub.repos.get('ledger')!.rulesets.length], [0, 3])
   // The next check goes on from there.
   const done = await run(hub, folderWith(files), { before: waits.seen })
   assert.ok(done.good, done.said.join('\n'))
@@ -169,7 +170,7 @@ test('once a team is in, the rules are left to settings.yml, so that two program
   assert.equal(hub.done.length, 0)
   // Another team gets in only behind the rules.
   await run(hub, folderWith({ 'repositories.yaml': repositories.replace('refunds: checkout', 'refunds: merchants') }), { before: before.seen })
-  assert.deepEqual(hub.done.filter(line => line.startsWith('POST') || line.startsWith('PUT')), ['POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/actions/policies', 'PUT /orgs/pavedroads/teams/merchants/repos/pavedroads/refunds'])
+  assert.deepEqual(hub.done.filter(line => line.startsWith('POST') || line.startsWith('PUT')), ['POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/actions/policies', 'PUT /orgs/pavedroads/teams/merchants/repos/pavedroads/refunds'])
 })
 
 test('one that has ended and was deleted is told once', async () => {
