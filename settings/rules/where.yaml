@@ -9,7 +9,7 @@
 wiki: everywhere
 tags: everywhere
 main: everywhere
-approval: nowhere
+approval: [deployments, ledger, payments, refunds, payouts, merchant-app]
 versions: nowhere
 # What may start a workflow (actions.yaml). GitHub takes that list in each repository only.
 starts: everywhere
