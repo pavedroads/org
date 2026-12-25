@@ -15,6 +15,7 @@ pave: platform
 porthos: security
 porthos-results: {team: security, visibility: private}
 practice-letters: checkout
+refunds: checkout
 specs: platform
 workflows: platform
 
