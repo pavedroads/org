@@ -47,7 +47,7 @@ The number of a board stands in the description of its GitHub team, because `org
 
 **What may start a workflow** is a policy. On the Free plan our App writes it into each repository: one for the whole organisation only looks switched on there.
 
-**Rules** are set for each public repository on the Free plan, and once for all on Team. One required check is enough, because `approval` waits for our others. `main` begins without it, or it would keep the code of `pave-approval` out. `versions` goes on last, after the first version of each tool.
+**Rules** are set for each public repository on the Free plan, and once for all on Team. One required check is enough, because `approval` waits for our others. `main` begins without it, or it would keep the code of `pave-approval` out. `versions` goes on last, and in a tool only after Pave has brought out one version of it. Where each one stands today says `settings/rules/where.yaml`.
 
 ## Risks / Trade-offs
 
