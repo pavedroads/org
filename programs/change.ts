@@ -115,7 +115,7 @@ async function makeBoard(it: Extract<Doing, { kind: 'make board' }>, { github, s
   // The number comes first: when the run breaks off after this line, the next one finds the board by it.
   await github.send('PATCH', `${O}/teams/${it.team}`, { description: withBoard(purposes.get(it.team) ?? '', number) })
   await share(github, node, it.teams, seen)
-  await changeBoard(github, node, { shortDescription: it.about, public: it.public })
+  await changeBoard(github, node, { shortDescription: it.about })
 }
 
 /** Write for the team. Linking the board to the team would give Read only (tried on 24 December). */

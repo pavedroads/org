@@ -16,9 +16,9 @@ export type Doing =
   | { kind: 'let person in', login: string, team: string }
   | { kind: 'put person out of team', login: string, team: string }
   | { kind: 'put person out', login: string }
-  | { kind: 'make board', team: string, name: string, about: string, public: boolean, teams: string[] }
+  | { kind: 'make board', team: string, name: string, about: string, teams: string[] }
   | { kind: 'share board', board: number, teams: string[] }
-  | { kind: 'change board', board: number, fields: { title?: string, public?: boolean, closed?: boolean, shortDescription?: string } }
+  | { kind: 'change board', board: number, fields: { title?: string, closed?: boolean, shortDescription?: string } }
   | { kind: 'add card', board: number, issue: string }
 
 export type Right = 'push' | 'pull'
@@ -79,13 +79,15 @@ export function compare(said: Wanted): Compared {
     // A board of ours that nobody wrote down: a run broke off between making it and writing its number.
     const left = number ? undefined : seen.boards.find(one => one.ours && one.title === name && !seen.teams.some(other => boardOf(other.description) === one.number))
     if (!number && !left) {
-      changes.push({ say: `Make the board ${name} from our template, and share it with ${slugs.join(' and ')}`, about, do: { kind: 'make board', team: team.name, name, about: text, public: frame.public, teams: slugs } })
+      changes.push({ say: `Make the board ${name} from our template, and share it with ${slugs.join(' and ')}`, about, do: { kind: 'make board', team: team.name, name, about: text, teams: slugs } })
     } else if (number && !its) {
       notes.push({ to: 'security', stops: true, say: `The board of ${team.name}, number ${number}, is gone. Platform brings it back from last night's copy.` })
     } else {
       const it = (its ?? left)!
       used.add(it.number)
-      changes.push(...putBoardRight(it, { title: name, public: frame.public, closed: false, shortDescription: text }, about))
+      changes.push(...putBoardRight(it, { title: name, closed: false, shortDescription: text }, about))
+      // GitHub lets no App change who can see a board (tried on 25 December), so an owner does it.
+      if (it.public !== frame.public) notes.push({ to: 'security', say: `Board ${it.number} of ${team.name} is ${it.public ? 'open to everybody' : 'closed to strangers'}, and settings/board.yaml says otherwise. Only an owner can change that: on the board, Settings, Visibility.` })
       if (withBoard(team.purpose, it.number) !== now?.description) changes.push({ say: `Write down that ${team.name} has board ${it.number}`, about, do: { kind: 'change team', team: team.name, fields: { description: withBoard(team.purpose, it.number) } } })
       changes.push({ say: `Share board ${it.number} with ${slugs.join(' and ')}`, about, every: true, do: { kind: 'share board', board: it.number, teams: slugs } })
     }
@@ -141,12 +143,11 @@ function withNewNames(seen: Seen, renamed: Map<string, string>): Seen {
   }
 }
 
-function putBoardRight(board: SeenBoard, want: { title: string, public: boolean, closed: boolean, shortDescription: string }, about: string): Change[] {
+function putBoardRight(board: SeenBoard, want: { title: string, closed: boolean, shortDescription: string }, about: string): Change[] {
   const change = (say: string, fields: object): Change => ({ say, about, do: { kind: 'change board', board: board.number, fields } })
   return [
     ...(board.closed !== want.closed ? [change(`Open board ${board.number} of ${about} again`, { closed: want.closed })] : []),
     ...(board.title !== want.title ? [change(`Board ${board.number} is called ${want.title} again`, { title: want.title })] : []),
-    ...(board.public !== want.public ? [change(`Board ${board.number} of ${about} is ${want.public ? 'open for everybody to read' : 'for its team only'}`, { public: want.public })] : []),
     ...(board.about !== want.shortDescription ? [change(`Say on board ${board.number} what ${about} does`, { shortDescription: want.shortDescription })] : [])
   ]
 }

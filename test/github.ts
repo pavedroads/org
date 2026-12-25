@@ -1,6 +1,6 @@
 // A stand-in for GitHub: one organisation in memory that answers like the real one, its odd sides included.
 // Tried on the real one on 24 and 25 December: an owner always shows as maintainer of a team, a repository made with a click has no rules,
-// GitHub says yes to a setting that it ignores, and a new repository holds one commit called "Initial commit".
+// GitHub says yes to a setting that it ignores, no App may change who can see a board, and a new repository holds one commit called "Initial commit".
 type Body = Record<string, any>
 type Answer = { status: number, body?: unknown, headers?: Record<string, string> }
 export type Repo = Body & { name: string, teams: Map<string, string>, people: Map<number, string>, rulesets: Body[], commits: string[], files: Map<string, string>, issues: Body[] }
@@ -215,6 +215,7 @@ export class StandIn {
       return data({ copyProjectV2: { projectV2: { id: made.id, number: made.number, title: made.title, closed: false, public: false } } })
     }
     if (name === 'ShareBoard') { for (const { teamId, role } of variables.collaborators) board.shared.set([...this.teams.values()].find(team => team.node_id === teamId)!.slug, role); return data({ updateProjectV2Collaborators: { collaborators: { totalCount: 1 } } }) }
+    if (name === 'ChangeBoard' && 'public' in variables.input) return no('Viewer not authorized to change project visibility')
     if (name === 'ChangeBoard') { const { projectId: _, ...fields } = variables.input; Object.assign(board, fields); return data({ updateProjectV2: { projectV2: { id: board.id } } }) }
     if (name === 'AddCard') { if (!board.cards.includes(variables.issue)) board.cards.push(variables.issue); return data({ addProjectV2ItemById: { item: { id: variables.issue } } }) }
     return no(`The stand-in does not know ${name}.`)

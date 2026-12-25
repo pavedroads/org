@@ -15,7 +15,7 @@ test('Sofia makes a team', async () => {
   const board = boardOf(hub, 'Merchants')
   assert.deepEqual(board.columns, ['Inbox', 'Ready', 'In progress', 'In review', 'Done'])
   assert.deepEqual(Object.fromEntries(board.shared), { merchants: 'WRITER' }, 'its people can write, and no other team')
-  assert.deepEqual([board.public, board.shortDescription, board.creator], [true, 'Looks after the businesses we serve', 'pavedroads-org-admin'])
+  assert.deepEqual([board.shortDescription, board.creator], ['Looks after the businesses we serve', 'pavedroads-org-admin'])
   assert.equal(hub.teams.get('merchants')!.description, `Looks after the businesses we serve. Board ${board.number}.`)
 })
 
@@ -32,11 +32,21 @@ test('Two boards called Checkout', async () => {
 test('Closed by mistake', async () => {
   const { hub, before } = await settled()
   const board = boardOf(hub, 'Checkout')
-  Object.assign(board, { closed: true, public: false, title: 'Ours', cards: ['I_1', 'I_2'] })
+  Object.assign(board, { closed: true, title: 'Ours', cards: ['I_1', 'I_2'] })
   board.shared.delete('checkout')
   await run(hub, folderWith(), { before: before.seen })
-  assert.deepEqual([board.closed, board.public, board.title, board.shared.get('checkout')], [false, true, 'Checkout', 'WRITER'])
+  assert.deepEqual([board.closed, board.title, board.shared.get('checkout')], [false, 'Checkout', 'WRITER'])
   assert.deepEqual(board.cards, ['I_1', 'I_2'])
+})
+
+test('only an owner can open a board to everybody: Security is told, and no team waits', async () => {
+  const { hub, before } = await settled()
+  const told = await run(hub, folderWith(), { before: before.seen })
+  assert.ok(told.good)
+  assert.equal(told.notes.filter(note => note.to === 'security' && note.say.includes('closed to strangers')).length, 5)
+  for (const board of hub.boards) board.public = true
+  const quiet = await run(hub, folderWith(), { before: before.seen })
+  assert.ok(!quiet.notes.some(note => note.say.includes('closed to strangers')))
 })
 
 test('A new column', async () => {
