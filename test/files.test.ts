@@ -48,7 +48,7 @@ test('every mistake in a list is refused with its line', () => {
   only({ 'repositories.yaml': `${repositories}product-api-ledger: treasury\n` }, 'repositories.yaml:11:', /There is no team treasury/)
   only({ 'repositories.yaml': `${repositories}product-api-ledger: {team: settlement, visible: public}\n` }, 'repositories.yaml:11:', /visible is no word of this list/)
   only({ 'repositories.yaml': repositories.replace('team-checkout: checkout', 'team-checkout: merchants') }, 'repositories.yaml:6:', /the wiki of checkout/)
-  only({ 'repositories.yaml': repositories.replace('product-api-refunds: checkout', 'product-api-refunds: {team: checkout, visibility: private}') }, 'repositories.yaml:2:', /product-api-refunds can't be private. Only security-porthos-results is/)
+  only({ 'repositories.yaml': repositories.replace('product-api-refunds: checkout', 'product-api-refunds: {team: checkout, visibility: private}') }, 'repositories.yaml:2:', /product-api-refunds can't be private. Only security-scanning-results is/)
   assert.match(said({ 'accounts.yaml': accounts.replace('owen-price: 14', 'owen-price:') })[0]!, /^accounts.yaml:6: owen-price needs the number/)
   only({ 'accounts.yaml': `${accounts}somebody: 14\n` }, 'accounts.yaml:16:', /same number as owen-price/)
   only({ 'accounts.yaml': accounts.replace('owen-price: 14\n', '') }, 'teams/checkout.yaml:12:', /owen-price has no number in accounts.yaml/)

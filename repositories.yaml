@@ -20,8 +20,8 @@ product-api-practice-letters: checkout
 product-api-refunds: checkout
 product-web-merchant-app: merchants
 security-guardrails: security
-security-porthos: security
-security-porthos-results: {team: security, visibility: private}
+security-scanning: {team: security, was: security-porthos}
+security-scanning-results: {team: security, was: security-porthos-results, visibility: private}
 specs: platform
 
 # The wikis. A new team gets its own from its file in teams/.

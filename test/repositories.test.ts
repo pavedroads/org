@@ -234,13 +234,13 @@ test('a repository is set again after a click', async () => {
 })
 
 test('a private repository gets no rules on the Free plan, and nobody makes it public by a program', async () => {
-  const files = { 'repositories.yaml': `${repositories}security-porthos-results: {team: security, visibility: private}\n` }, hub = github()
-  hub.repo('security-porthos-results', { private: true })
+  const files = { 'repositories.yaml': `${repositories}security-scanning-results: {team: security, visibility: private}\n` }, hub = github()
+  hub.repo('security-scanning-results', { private: true })
   const first = await run(hub, folderWith(files))
   assert.ok(first.good, first.said.join('\n'))
-  assert.deepEqual(Object.fromEntries(hub.repos.get('security-porthos-results')!.teams), { security: 'push' })
-  const opened = await run(hub, folderWith({ 'repositories.yaml': `${repositories}security-porthos-results: security\n` }), { before: first.seen })
-  assert.equal(hub.repos.get('security-porthos-results')!.private, true)
+  assert.deepEqual(Object.fromEntries(hub.repos.get('security-scanning-results')!.teams), { security: 'push' })
+  const opened = await run(hub, folderWith({ 'repositories.yaml': `${repositories}security-scanning-results: security\n` }), { before: first.seen })
+  assert.equal(hub.repos.get('security-scanning-results')!.private, true)
   assert.equal(opened.good, false)
 })
 
