@@ -159,6 +159,14 @@ test('an app that nobody has thought of yet has every rule from its first day: a
   for (const name of ['main', 'tags']) assert.deepEqual(rule(hub, 'brand-new', name).bypass_actors, [], `nobody gets around ${name}`)
 })
 
+test('what runs changes only with a yes: deployments asks for the check too, and nobody gets around it', async () => {
+  const hub = github(), folder = folderWith(LISTS)
+  await run(hub, folder, { only: ['rules'] })
+  const { rules, bypass_actors } = rule(hub, 'deployments', 'main')
+  assert.deepEqual(rules.find((one: { type: string }) => one.type === 'required_status_checks')?.parameters.required_status_checks, [{ context: 'approval', integration_id: 6385411 }])
+  assert.deepEqual(bypass_actors, [])
+})
+
 test('the settings program can not delete anything, and not change a repository without a line', async () => {
   const hub = github(), client = new GitHub({ token: 'x', may: SETTINGS_MAY, listed: ['refunds'], fetch: hub.fetch })
   for (const [method, path] of [['DELETE', '/orgs/pavedroads'], ['DELETE', '/repos/pavedroads/refunds'], ['DELETE', '/repos/pavedroads/refunds/rulesets/1'], ['PATCH', '/repos/pavedroads/refunds'], ['PUT', '/repos/pavedroads/other/rulesets/1'], ['PUT', '/orgs/pavedroads/memberships/x']] as const) {
