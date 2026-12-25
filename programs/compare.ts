@@ -298,7 +298,7 @@ function stop(all: Change[], notes: Note[], { goOn = [], onlyAdd, keepMembers, o
   const changes = all.filter(change => !kept.includes(change))
   if (onlyAdd) return { changes, held: kept, notes }
   // Until an owner has done it, every run ends badly, so that nobody forgets it.
-  if (kept.length) notes.push({ to: 'security', stops: true, say: `${kept.length} ${kept.length === 1 ? 'account' : 'accounts'} without a line ${kept.length === 1 ? 'is' : 'are'} still in the organisation. An owner takes them out by hand: docs/somebody-leaves.md.`, hidden: `Without a line, and still in the organisation: ${kept.map(change => change.who).join(', ')}. An owner takes them out by hand: docs/somebody-leaves.md.` })
+  if (kept.length) notes.push({ to: 'security', stops: true, say: `The last step is left for ${kept.length === 1 ? '1 account that has' : `${kept.length} accounts that have`} no line here any more. An owner takes ${kept.length === 1 ? 'it' : 'them'} out by hand: docs/somebody-leaves.md. Security can read which.`, hidden: `Without a line, and still in the organisation: ${kept.map(change => change.who).join(', ')}. An owner takes them out by hand: docs/somebody-leaves.md.` })
   const nameOf = (login: string) => { const number = seen.members.find(member => member.login === login)?.number; return [...org.accounts.values()].find(account => account.number === number)?.name ?? login }
   const agreed = (change: Change) => goOn.some(name => [change.who!, nameOf(change.who!)].some(one => one.toLowerCase() === name.toLowerCase()))
   const going = changes.filter(change => change.who && !agreed(change))

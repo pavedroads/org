@@ -13,7 +13,7 @@
 
 **"The board of … is gone"**, or "refunds was on GitHub, and is not there any more": [A board or a repository is gone](a-board-or-a-repository-is-gone.md).
 
-**"1 account without a line is still in the organisation"**: [Somebody leaves](somebody-leaves.md), the last step.
+**"The last step is left for 1 account that has no line here any more"**: [Somebody leaves](somebody-leaves.md), its end. The rights of this account in our teams have ended already.
 
 **"Nothing is left of what the last run saw"**. Each run keeps a picture of GitHub for the next one, in its artifact `seen`. Somebody deleted it, or none has worked for 14 days. This run took nothing from anybody and kept a new picture, so the next one goes on as always. Look into our repositories for issues that were opened since the run before, and put them on the boards by hand.
 
