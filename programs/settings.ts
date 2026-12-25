@@ -105,11 +105,11 @@ async function compare(github: GitHub, org: Org, wanted: Settings, fetch: typeof
   const there = new Set((await github.all<{ name: string }>(`${O}/repos?type=all`)).map(one => one.name))
   const open = [...org.repositories.values()].filter(one => there.has(one.name) && !one.private && !one.retired)
   found.push(...await security(github, open, wanted))
-  for (const repository of open) {
-    found.push(...await rules(github, repository.name, rulesFor(repository, wanted.rules)))
-    const where = wanted.rules.where.get(STARTS)
-    if (where === 'everywhere' || (Array.isArray(where) && where.includes(repository.name))) found.push(...await starts(github, repository.name, wanted.starts))
-  }
+  const where = wanted.rules.where.get(STARTS)
+  found.push(...(await Promise.all(open.map(async repository => [
+    ...await rules(github, repository.name, rulesFor(repository, wanted.rules)),
+    ...(where === 'everywhere' || (Array.isArray(where) && where.includes(repository.name)) ? await starts(github, repository.name, wanted.starts) : [])
+  ]))).flat())
   for (const { what, want, field, look, where } of wanted.buttons) {
     const click = (more: string) => found.push({ about: 'buttons', say: `${what}: ${more}, and should be ${want}. Only an owner can change that: ${where}.` })
     if (field) for (const [name, value] of Object.entries(field)) if (!same(value, organisation[name])) click(`${name} is ${show(organisation[name])}`)
@@ -133,8 +133,8 @@ async function security(github: GitHub, repositories: Repository[], { configurat
     const forNew = defaults[String(want.name)]?.default_for_new_repos, is = standard.find(one => one.configuration.name === want.name)?.default_for_new_repos ?? 'none'
     if (forNew && forNew !== is) found.push({ about: 'security', say: `${want.name} is for ${is} new repositories, and should be for ${forNew}`, fix: () => github.send('PUT', `${SECURITY}/${now.id}/defaults`, { default_for_new_repos: forNew }) })
     if (forNew !== 'public') continue
-    for (const { name } of repositories) {
-      const has = await github.get<{ status: string, configuration?: Fields }>(`/repos/${ORGANISATION}/${name}/code-security-configuration`)
+    const each = await Promise.all(repositories.map(async ({ name }) => ({ name, has: await github.get<{ status: string, configuration?: Fields }>(`/repos/${ORGANISATION}/${name}/code-security-configuration`) })))
+    for (const { name, has } of each) {
       const its = String(has?.configuration?.name ?? 'none'), status = has?.status ?? 'none'
       if (its === want.name && ['enforced', 'attached'].includes(status)) continue
       found.push({ about: `security ${name}`, say: `${name} has the security configuration ${its} (${status}), and should have ${want.name}`, fix: async () => github.send('POST', `${SECURITY}/${now.id}/attach`, { scope: 'selected', selected_repository_ids: [(await github.get(`/repos/${ORGANISATION}/${name}`)).id] }) })
@@ -186,12 +186,14 @@ const isNothing = (field: string, value: unknown): boolean =>
 
 async function starts(github: GitHub, name: string, events: string[]): Promise<Difference[]> {
   const path = `/repos/${ORGANISATION}/${name}/actions/policies`
-  const want = { name: STARTS, enforcement: 'active', rules: [{ type: 'restrict_action_events', parameters: { allowed_events: events } }] }
+  const want = { name: STARTS, enforcement: 'active', conditions: { workflow_path: { include: ['~ALL'], exclude: [] } }, rules: [{ type: 'restrict_action_events', parameters: { allowed_events: events } }] }
   const it = (await github.all<{ id: number, name: string }>(path, 'policies')).find(one => one.name === STARTS)
   if (!it) return [{ about: `starts ${name}`, say: `${name} has no list of what may start a workflow`, fix: () => github.send('POST', path, want) }]
   const now = await github.get(`${path}/${it.id}`), list = now?.rules?.find((rule: { type: string }) => rule.type === 'restrict_action_events')?.parameters?.allowed_events
-  if (now?.enforcement === 'active' && now.rules.length === 1 && same(events, list) && isNothing('', now.conditions)) return []
-  return [{ about: `starts ${name}`, say: `${name}: the list of what may start a workflow is ${show(list)} (${now?.enforcement}), and should be ${show(events)}`, fix: () => github.send('PUT', `${path}/${it.id}`, want) }]
+  // GitHub writes "for all workflows" into it by itself (seen on 25 December).
+  const forAll = isNothing('', now?.conditions) || same(now.conditions, { workflow_path: { include: ['~ALL'], exclude: [] } })
+  if (now?.enforcement === 'active' && now.rules.length === 1 && same(events, list) && forAll) return []
+  return [{ about: `starts ${name}`, say: `${name}: the list of what may start a workflow is ${show(list)} (${now?.enforcement}, for ${forAll ? 'all workflows' : show(now.conditions)}), and should be ${show(events)} for all`, fix: () => github.send('PUT', `${path}/${it.id}`, want) }]
 }
 
 type Installation = { app_id: number, app_slug: string, permissions: Record<string, string>, events: string[], repository_selection: string, suspended_at: string | null }
@@ -215,12 +217,12 @@ export function compareApps(apps: AppLine[], there: Installation[]): Difference[
 /** Our copies of other people's images. Each has a card in the repository `images`, and each has to be open to everybody. */
 async function closedImages(github: GitHub, fetch: typeof globalThis.fetch): Promise<string[]> {
   const cards = await github.get<{ name: string }[]>(`/repos/${ORGANISATION}/images/contents/`) ?? [], closed: string[] = []
-  for (const name of cards.map(card => card.name).filter(name => name.endsWith('.yaml')).map(name => `images/${name.replace(/\.yaml$/, '')}`)) {
+  await Promise.all(cards.map(card => card.name).filter(name => name.endsWith('.yaml')).map(name => `images/${name.replace(/\.yaml$/, '')}`).map(async name => {
     const token = await fetch(`https://ghcr.io/token?service=ghcr.io&scope=repository:${ORGANISATION}/${name}:pull`).then(answer => answer.json()).catch(() => undefined) as { token?: string } | undefined
     const answer = await fetch(`https://ghcr.io/v2/${ORGANISATION}/${name}/tags/list`, { headers: { authorization: `Bearer ${token?.token ?? ''}` } }).catch(() => undefined)
     if (!answer?.ok) closed.push(name)
-  }
-  return closed
+  }))
+  return closed.sort()
 }
 
 function same(a: unknown, b: unknown): boolean {

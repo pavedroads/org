@@ -4,7 +4,8 @@
 #   sh programs/last-seen.sh FOLDER
 set -eu
 api="repos/$GITHUB_REPOSITORY/actions"
-gh api "$api/artifacts?name=seen&per_page=30" --jq '.artifacts[] | select(.expired | not) | .workflow_run | select(.head_branch == "main" and .head_repository_id == .repository_id) | .id' |
+# The numbers of GitHub do not follow the time, so the newest one is found by its time.
+gh api "$api/artifacts?name=seen&per_page=50" --jq '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | reverse | .[].workflow_run.id' |
   while read -r run; do
     # Somebody else's run may keep a file with the same name.
     [ "$(gh api "$api/runs/$run" --jq '.path')" = .github/workflows/people.yml ] || continue

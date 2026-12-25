@@ -46,18 +46,16 @@ export async function look(github: GitHub, org: Org, fields: string[], columnsOf
   for (const { number } of org.accounts.values()) {
     if (!inside.has(number)) names[number] = (await github.get<Account>(`/user/${number}`))?.login ?? ''
   }
-  const teams: SeenTeam[] = []
-  for (const team of await github.all(`${O}/teams`)) {
+  const teams = await Promise.all((await github.all(`${O}/teams`)).map(async (team): Promise<SeenTeam> => {
     const path = `${O}/teams/${team.slug}`
     const maintainers = new Set((await github.all<Account>(`${path}/members?role=maintainer`)).map(one => one.id))
     const people = (await github.all<Account>(`${path}/members`)).map(one => ({ login: one.login, number: one.id, maintainer: maintainers.has(one.id) }))
     const waiting = (await github.all(`${path}/invitations`)).map(one => String(one.login ?? ''))
-    teams.push({ slug: team.slug, node: team.node_id, description: team.description ?? '', people, waiting })
-  }
+    return { slug: team.slug, node: team.node_id, description: team.description ?? '', people, waiting }
+  }))
   const all = await github.all(`${O}/repos?type=all`)
   const isOwner = new Set(owners.map(owner => owner.id))
-  const repositories: SeenRepository[] = []
-  for (const { name } of all.filter(one => org.repositories.has(one.name))) repositories.push(await lookAt(github, name, fields, isOwner))
+  const repositories = await Promise.all(all.filter(one => org.repositories.has(one.name)).map(one => lookAt(github, one.name, fields, isOwner)))
   return {
     at,
     owners: owners.map(owner => owner.id),
