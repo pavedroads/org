@@ -36,6 +36,23 @@ test('a second run changes nothing', async () => {
   assert.deepEqual(hub.changes, [])
 })
 
+test('a merge calls nobody for what it brings itself, and Security for what somebody did by hand', async () => {
+  const hub = await settled(), before = folderWith(LISTS), folder = folderWith(LISTS), file = join(folder, 'settings/rules/tags.json')
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/"include": *\[[^\]]*\]/, '"include": ["refs/tags/another-*"]'))
+  // Somebody switched the same rule off in one repository, minutes before the merge.
+  rule(hub, 'refunds', 'tags').enforcement = 'disabled'
+  const { details, said, good } = await run(hub, folder, { before, open: false })
+  assert.ok(good)
+  assert.deepEqual(details.map(line => line.split(':')[0]), ['refunds, rule tags'], 'the others only waited for this merge')
+  assert.match(details[0]!, /enforcement is disabled, and should be active/)
+  assert.ok(said.some(line => /^\d+ of them came with this merge, so nobody is called for them\.$/.test(line)), said.join('\n'))
+  assert.equal(rule(hub, 'payouts', 'tags').conditions.ref_name.include[0], 'refs/tags/another-*')
+  // The same change without a hand in it, and then without the files from before.
+  const quiet = await settled()
+  assert.deepEqual((await run(quiet, folder, { before })).details, [])
+  assert.ok((await run(await settled(), folder, { before: join(before, 'nothing-here') })).details.length > 1, 'when nobody knows how it was, Security hears everything')
+})
+
 test('An owner lets themself through', async () => {
   const hub = await settled()
   rule(hub, 'refunds', 'main').bypass_actors = [{ actor_type: 'OrganizationAdmin', actor_id: null, bypass_mode: 'always' }]
