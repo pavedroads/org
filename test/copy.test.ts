@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createDecipheriv, createPublicKey, diffieHellman, generateKeyPairSync, hkdfSync, type KeyObject } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { isFirstToday } from '../programs/copy.ts'
@@ -39,6 +39,7 @@ test('An owner deletes a board: last night\'s copy has every column and every ca
 test('only the first run after midnight makes a copy, and none leaves without a lock', async () => {
   assert.deepEqual(['2026-12-24T23:59:59.000Z', '2026-12-25T00:23:00.000Z', undefined].map(at => isFirstToday(at, new Date('2026-12-25T01:23:00.000Z'))), [true, false, true])
   const { hub } = await settled(), folder = folderWith(), file = join(folder, 'boards.locked')
+  rmSync(join(folder, 'settings/pave.pub'))
   const { said } = await run(hub, folder, { copy: file })
   assert.ok(said.some(line => line.startsWith('No copy of the boards tonight: there is no key of Pave')))
   assert.ok(!existsSync(file))
