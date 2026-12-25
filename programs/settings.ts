@@ -5,8 +5,11 @@
 //
 //   --only WORDS     only these, with commas: organization,rules,starts … or the name of a repository
 //   --news FILE      what strangers may not read, locked for Pave
+//   --before FOLDER  the files as they stood before a merge. What this merge itself brings is no news for anybody
 //
 // Everybody can read the runs of this repository. So a run on GitHub says how many settings differ, and nothing more.
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { ORGANISATION, readOrg, type Org, type Problem, type Repository } from './files.ts'
 import { GitHub } from './github.ts'
@@ -52,6 +55,7 @@ export type Options = {
   folder: string
   write?: boolean
   only?: string[]
+  before?: string
   open?: boolean
   token?: string
   fetch?: typeof globalThis.fetch
@@ -69,13 +73,15 @@ export async function settings(options: Options): Promise<Result> {
 
   const fetch = options.fetch ?? globalThis.fetch
   const github = new GitHub({ token: options.token ?? '', may: options.write ? SETTINGS_MAY : [], listed: org.repositories.keys(), fetch, wait })
-  const compareNow = async () => (await compare(github, org, read.settings, fetch)).filter(one => !options.only || options.only.includes(one.about) || options.only.includes(one.about.split(' ')[0]!))
+  const compareNow = async (ask = github, repositories = org, wanted = read.settings) => (await compare(ask, repositories, wanted, fetch)).filter(one => !options.only || options.only.includes(one.about) || options.only.includes(one.about.split(' ')[0]!))
   const list = (title: string, differences: Difference[]) => { if (open) { tell(title); for (const one of differences) tell(`  ${one.say}`) } }
 
-  const first = await compareNow(), mine = first.filter(one => one.fix), theirs = first.filter(one => !one.fix)
-  const details = first.map(one => one.say)
+  const once = remembering(github), first = await compareNow(once), mine = first.filter(one => one.fix), theirs = first.filter(one => !one.fix)
+  const came = options.before && mine.length ? await cameWithMerge(options.before, mine, (repositories, wanted) => compareNow(once, repositories, wanted)) : []
+  const details = first.filter(one => !came.includes(one)).map(one => one.say)
   if (!first.length) { tell('GitHub is as the files say.'); return { good: true, details, problems } }
   if (mine.length) { tell(`${mine.length} ${mine.length === 1 ? 'setting differs' : 'settings differ'} from the files.`); list(options.write ? 'Put right now:' : 'Would put right:', mine) }
+  if (came.length) tell(`${came.length === mine.length ? 'All' : came.length} of them came with this merge, so nobody is called for them.`)
   if (theirs.length) { tell(`${theirs.length} ${theirs.length === 1 ? 'thing' : 'things'} only a person can put right.`); list('For Security:', theirs) }
   if (!options.write || !mine.length) return { good: !first.length, details, problems }
 
@@ -90,6 +96,21 @@ export async function settings(options: Options): Promise<Result> {
   if (left.length) { tell(`${left.length} did not take.`); list('Still not so:', left); details.push(...left.map(one => `Did not take: ${one.say}`)) }
   else tell('Read back: all of them are as the files say.')
   return { good: !left.length && !theirs.length, details, problems }
+}
+
+/** What GitHub lacks only because this merge has just brought it. A place where GitHub was not as the files before the merge said is somebody's hand, and Security hears of all of it. */
+async function cameWithMerge(before: string, mine: Difference[], compare: (org: Org, wanted: Settings) => Promise<Difference[]>): Promise<Difference[]> {
+  if (!existsSync(join(before, 'settings'))) return []
+  const { org, problems } = readOrg(before), then = readSettings(before, org.repositories.values())
+  if ([...problems, ...then.problems].some(problem => problem.stops)) return []
+  const hands = new Set((await compare(org, then.settings)).map(one => one.about))
+  return mine.filter(one => !hands.has(one.about))
+}
+
+/** The same GitHub, and each question goes there once. */
+function remembering(github: GitHub): GitHub {
+  const known = new Map<string, Promise<unknown>>(), once = (key: string, ask: () => Promise<unknown>): Promise<any> => { if (!known.has(key)) known.set(key, ask()); return known.get(key)! }
+  return Object.assign(Object.create(github) as GitHub, { get: (path: string) => once(path, () => github.get(path)), all: (path: string, field?: string) => once(`${path} ${field ?? ''}`, () => github.all(path, field)), send: (...what: Parameters<GitHub['send']>) => github.send(...what) })
 }
 
 async function compare(github: GitHub, org: Org, wanted: Settings, fetch: typeof globalThis.fetch): Promise<Difference[]> {
@@ -231,9 +252,9 @@ const plain = (value: unknown): string => JSON.stringify(value, (_, one) => one 
 const show = (value: unknown): string => value === undefined ? 'nothing' : typeof value === 'object' ? JSON.stringify(value) : String(value)
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { write: { type: 'boolean' }, only: { type: 'string' }, folder: { type: 'string', default: '.' }, news: { type: 'string' } } })
+  const { values } = parseArgs({ options: { write: { type: 'boolean' }, only: { type: 'string' }, folder: { type: 'string', default: '.' }, news: { type: 'string' }, before: { type: 'string' } } })
   try {
-    const result = await settings({ folder: values.folder, write: values.write === true, token: process.env.GH_TOKEN ?? '', open: !process.env.GITHUB_ACTIONS, ...(values.only ? { only: values.only.split(',') } : {}) })
+    const result = await settings({ folder: values.folder, write: values.write === true, token: process.env.GH_TOKEN ?? '', open: !process.env.GITHUB_ACTIONS, ...(values.only ? { only: values.only.split(',') } : {}), ...(values.before ? { before: values.before } : {}) })
     if (values.news) writeNews(values.folder, values.news, 'settings.yml', result.details)
     process.exitCode = result.good ? 0 : 1
   } catch (error) {
