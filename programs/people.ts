@@ -10,11 +10,13 @@
 //   --only NAMES     only these teams, repositories or people, with commas: --only checkout,team-checkout
 //   --keep FILE      writes down what it saw, for the next run and for the check of a pull request
 //   --news FILE      what strangers may not read, locked for Pave
+//   --copy FILE      in the first run after midnight: all our boards with their cards, locked for Pave
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { compare, type Change, type Compared, type Wanted } from './compare.ts'
+import { boardOf, compare, type Change, type Compared, type Wanted } from './compare.ts'
 import { carryOut, PEOPLE_MAY, type Failed } from './change.ts'
+import { isFirstToday, writeCopy } from './copy.ts'
 import { isList, lineOf, readOrg, readYaml, type Org, type Problem } from './files.ts'
 import { GitHub } from './github.ts'
 import { readRules, rulesFor, type Rules } from './rules.ts'
@@ -27,6 +29,7 @@ export type Options = {
   onlyAdd?: boolean
   keepMembers?: boolean
   only?: string[]
+  copy?: string
   seen?: Seen
   before?: Seen
   /** Only Pave may send this: accounts that Security lets go, and accounts that are invited again. */
@@ -87,6 +90,9 @@ export async function people(options: Options): Promise<Result> {
       if (left.length) return { ...compared, seen, problems, failed, details, good: false }
     }
   }
+  // Our boards are those with a number in the description of a team, and the template.
+  const numbers = new Set([board.template, ...seen.teams.map(team => boardOf(team.description))])
+  if (options.copy && isFirstToday(options.before?.at, new Date())) tell(await writeCopy(folder, options.copy, github, seen.boards.filter(one => numbers.has(one.number))))
   const good = !failed.length && !problems.some(problem => problem.stops) && !compared.notes.some(note => note.stops)
   return { ...compared, seen, problems, failed, details, good }
 }
@@ -115,13 +121,13 @@ export function readAll(folder: string, today: string): { org: Org, rules: Rules
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { write: { type: 'boolean' }, 'only-add': { type: 'boolean' }, 'keep-members': { type: 'boolean' }, only: { type: 'string' }, folder: { type: 'string', default: '.' }, seen: { type: 'string' }, before: { type: 'string' }, keep: { type: 'string' }, news: { type: 'string' } } })
+  const { values } = parseArgs({ options: { write: { type: 'boolean' }, 'only-add': { type: 'boolean' }, 'keep-members': { type: 'boolean' }, only: { type: 'string' }, folder: { type: 'string', default: '.' }, seen: { type: 'string' }, before: { type: 'string' }, keep: { type: 'string' }, news: { type: 'string' }, copy: { type: 'string' } } })
   const from = (file?: string): { seen?: Seen } => file && existsSync(file) ? { seen: JSON.parse(readFileSync(file, 'utf8')) as Seen } : {}
   const before = from(values.before).seen
   try {
     const result = await people({
       folder: values.folder, ...from(values.seen), ...(before ? { before } : {}),
-      write: values.write === true, onlyAdd: values['only-add'] === true, keepMembers: values['keep-members'] === true, ...(values.only ? { only: values.only.split(',') } : {}),
+      write: values.write === true, onlyAdd: values['only-add'] === true, keepMembers: values['keep-members'] === true, ...(values.only ? { only: values.only.split(',') } : {}), ...(values.copy ? { copy: values.copy } : {}),
       token: process.env.GH_TOKEN ?? '', open: !process.env.GITHUB_ACTIONS,
       fromPave: fromPave(process.env.SENDER, process.env.PAYLOAD)
     })

@@ -29,7 +29,7 @@ jobs:
       - id: app
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with: {client-id: Iv23liUkphuOgnTWc4xw, owner: pavedroads}
-      - run: npm run --silent people -- --write --before last/seen.json --keep seen.json --news pave-request.json
+      - run: npm run --silent people -- --write --before last/seen.json --keep seen.json --news pave-request.json --copy boards.locked
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           SENDER: ${{ github.event.sender.login }}
@@ -40,3 +40,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with: {name: pave-request, path: pave-request.json, if-no-files-found: ignore, retention-days: 14}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: {name: boards, path: boards.locked, if-no-files-found: ignore, retention-days: 14}

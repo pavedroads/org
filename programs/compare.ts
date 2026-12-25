@@ -197,7 +197,7 @@ function repositories(wanted: Wanted, notes: Note[]): Change[] {
     // Another team of ours had it until now, so its open issues go along.
     const before = Object.keys(it?.teams ?? {}).filter(slug => slug !== team.name && org.teams.has(slug))
     if (it && !it.teams[team.name] && before.length) say(`The open issues of ${name} go to the board of ${team.name} too`, { kind: 'move cards', repository: name, team: team.name })
-    if (it && !it.private && !wiki && !it.empty && !it.licence) notes.push({ to: team.name, say: `${name} has no licence, so nobody else may use it. Add the file LICENSE.` })
+    if (it && !it.private && !wiki && !it.empty && it.licence === '') notes.push({ to: team.name, say: `${name} has no licence, so nobody else may use it. Add the file LICENSE.` })
     for (const slug of Object.keys(it?.teams ?? {})) if (!may.has(slug)) {
       const known = org.teams.has(slug) || [...org.teams.keys()].some(one => forProduct(one) === slug)
       changes.push({ say: `${known ? slug : 'A team without a file'} has no right in ${name} any more`, about: name, takes: true, ...(known ? {} : { hidden: `The team ${slug} had ${it!.teams[slug]} in ${name}.` }), do: { kind: 'put team out', team: slug, repository: name } })
