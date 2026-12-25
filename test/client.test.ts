@@ -93,4 +93,6 @@ test('the rules let the right ones through, and nobody around them', () => {
   for (const name of ['main', 'wiki', 'tags']) assert.deepEqual(rule(name).bypass_actors, [], name)
   assert.deepEqual(rule('versions').bypass_actors, [{ actor_type: 'Integration', actor_id: 6385407, bypass_mode: 'always' }])
   for (const name of ['main', 'wiki']) assert.deepEqual(rule(name).conditions.ref_name.include, ['~DEFAULT_BRANCH', 'refs/heads/main'])
+  // A version called 1.0.0 is a version too. While the two rules named only `v*`, somebody could make one by hand, and GitHub showed it as Latest.
+  for (const name of ['tags', 'versions']) assert.deepEqual(rule(name).conditions.ref_name, { include: ['~ALL'], exclude: [] }, name)
 })
