@@ -1,0 +1,10 @@
+apiVersion: pavedroads.dev/v1
+kind: Team
+name: merchants
+purpose: Looks after the businesses we serve
+lead: ines-carvalho
+buddy: checkout
+budget: £200 a month
+invented: true
+members:
+  ines-carvalho: {role: approver, playedBy: u-ways}

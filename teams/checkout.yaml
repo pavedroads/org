@@ -1,0 +1,14 @@
+apiVersion: pavedroads.dev/v1
+kind: Team
+name: checkout
+purpose: Takes payments, gives money back
+lead: sofia-marques
+buddy: settlement
+budget: £400 a month
+invented: true
+members:
+  sofia-marques: {role: approver, playedBy: u-ways}
+  yuki-tanaka: approver
+  leila-haddad: engineer
+  owen-price: engineer
+  ben-whitfield: product

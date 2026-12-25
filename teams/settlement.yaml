@@ -1,0 +1,12 @@
+apiVersion: pavedroads.dev/v1
+kind: Team
+name: settlement
+purpose: Keeps the books, pays businesses out
+lead: marta-nowak
+buddy: checkout
+budget: £400 a month
+invented: true
+members:
+  marta-nowak: {role: approver, playedBy: u-ways}
+  ravi-shah: approver
+  chloe-dubois: engineer

@@ -1,0 +1,6 @@
+# Who is on call for the whole company, from that Monday on.
+# To swap a week, one of the two asks and the other agrees.
+2026-12-21: {first: chloe-dubois, second: elin-berg}
+2026-12-28: {first: yuki-tanaka, second: mateo-ruiz}
+2027-01-04: {first: ravi-shah, second: tom-okafor}
+2027-01-11: {first: leila-haddad, second: elin-berg}

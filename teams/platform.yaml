@@ -1,0 +1,13 @@
+apiVersion: pavedroads.dev/v1
+kind: Team
+name: platform
+purpose: Builds the paths, and keeps them open
+lead: tom-okafor
+buddy: security
+budget: £1,500 a month
+invented: true
+members:
+  tom-okafor: {role: platform, playedBy: u-ways}
+  elin-berg: platform
+  mateo-ruiz: platform
+  priya-nair: product

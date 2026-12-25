@@ -1,0 +1,11 @@
+apiVersion: pavedroads.dev/v1
+kind: Team
+name: security
+purpose: Writes the rules, and looks for what is weak
+lead: amara-mensah
+buddy: platform
+budget: £500 a month
+invented: true
+members:
+  amara-mensah: {role: security, playedBy: u-ways}
+  daniel-cho: security
