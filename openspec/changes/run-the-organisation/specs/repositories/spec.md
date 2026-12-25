@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Says which repositories the company has, which one team answers for each, and that this list alone decides who may write in them.
+Which repositories the company has, which one team answers for each, and who may write in them.
 
 ## ADDED Requirements
 
 ### Requirement: One line names one team
 
-`org/repositories.yaml` SHALL have one line for each repository, such as `refunds: checkout`. This line decides who owns it. The long form may add `visibility` and `retired`. A second line, an unknown team or an unknown word SHALL be refused, with its line. A repository without a line SHALL be reported to Security and opened to no team.
+`org/repositories.yaml` SHALL have one line for each repository, such as `refunds: checkout`. This line decides who owns it. Two lists in `specs/release` say its kind: a tool, one without versions, or else an app. That decides which shared file it calls (`guardrails/approval`). The long form may add `visibility` and `retired`. A second line, an unknown team or an unknown word SHALL be refused, with its line. A repository without a line SHALL be reported to Security and opened to no team.
 
 #### Scenario: A repository made with a click
 - **WHEN** an owner makes a repository by hand
@@ -16,7 +16,7 @@ Says which repositories the company has, which one team answers for each, and th
 
 ### Requirement: A name is given once
 
-The name of a repository or a team SHALL never be given a second time, also when the first one has ended, because old links would lead to something else. A team with a new name SHALL keep the old one in its file as `was`, and old links still work.
+The name of a repository or a team SHALL never be given a second time, also when the first one has ended: old links would lead elsewhere. A team with a new name SHALL keep the old one in its file as `was`, and old links still work.
 
 #### Scenario: An old name is wanted again
 - **GIVEN** refunds ended last year
