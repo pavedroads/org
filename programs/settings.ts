@@ -11,11 +11,10 @@ import { parseArgs } from 'node:util'
 import { ORGANISATION, readOrg, type Org, type Problem, type Repository } from './files.ts'
 import { GitHub } from './github.ts'
 import { writeNews } from './news.ts'
-import { rulesFor, type Rule } from './rules.ts'
+import { rulesFor, stands, STARTS, startsPolicy, type Rule } from './rules.ts'
 import { readSettings, type AppLine, type Fields, type Settings } from './settings-files.ts'
 
 const O = `/orgs/${ORGANISATION}`, SECURITY = `${O}/code-security/configurations`
-const STARTS = 'starts'      // the name of our list on GitHub
 
 /** All that settings.yml may change on GitHub. */
 export const SETTINGS_MAY = [
@@ -105,10 +104,9 @@ async function compare(github: GitHub, org: Org, wanted: Settings, fetch: typeof
   const there = new Set((await github.all<{ name: string }>(`${O}/repos?type=all`)).map(one => one.name))
   const open = [...org.repositories.values()].filter(one => there.has(one.name) && !one.private && !one.retired)
   found.push(...await security(github, open, wanted))
-  const where = wanted.rules.where.get(STARTS)
   found.push(...(await Promise.all(open.map(async repository => [
     ...await rules(github, repository.name, rulesFor(repository, wanted.rules)),
-    ...(where === 'everywhere' || (Array.isArray(where) && where.includes(repository.name)) ? await starts(github, repository.name, wanted.starts) : [])
+    ...(stands(wanted.rules, STARTS, repository.name) ? await starts(github, repository.name, wanted.starts) : [])
   ]))).flat())
   for (const { what, want, field, look, where } of wanted.buttons) {
     const click = (more: string) => found.push({ about: 'buttons', say: `${what}: ${more}, and should be ${want}. Only an owner can change that: ${where}.` })
@@ -185,8 +183,7 @@ const isNothing = (field: string, value: unknown): boolean =>
   || (typeof value === 'object' && Object.values(value!).every(one => isNothing('', one)))
 
 async function starts(github: GitHub, name: string, events: string[]): Promise<Difference[]> {
-  const path = `/repos/${ORGANISATION}/${name}/actions/policies`
-  const want = { name: STARTS, enforcement: 'active', conditions: { workflow_path: { include: ['~ALL'], exclude: [] } }, rules: [{ type: 'restrict_action_events', parameters: { allowed_events: events } }] }
+  const path = `/repos/${ORGANISATION}/${name}/actions/policies`, want = startsPolicy(events)
   const it = (await github.all<{ id: number, name: string }>(path, 'policies')).find(one => one.name === STARTS)
   if (!it) return [{ about: `starts ${name}`, say: `${name} has no list of what may start a workflow`, fix: () => github.send('POST', path, want) }]
   const now = await github.get(`${path}/${it.id}`), list = now?.rules?.find((rule: { type: string }) => rule.type === 'restrict_action_events')?.parameters?.allowed_events

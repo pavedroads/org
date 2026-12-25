@@ -1,6 +1,7 @@
 // What GitHub looks like now, as far as people.yml looks after it. Plain data: the check of a pull request reads the last one instead of asking GitHub.
 import { ORGANISATION, type Org } from './files.ts'
 import { GitHub, GitHubSaid } from './github.ts'
+import { STARTS } from './rules.ts'
 
 export type SeenPerson = { login: string, number: number, maintainer: boolean }
 export type SeenTeam = { slug: string, node: string, description: string, people: SeenPerson[], waiting: string[] }
@@ -13,6 +14,7 @@ export type SeenRepository = {
   teams: Record<string, string>        // team, then its right
   people: { login: string, number: number }[]   // who has a right of their own here, owners left out
   rules: string[]
+  starts?: boolean                     // the list of what may start a workflow is there
   empty: boolean                       // only GitHub's first commit is in it
   purpose: string                      // from its app.yaml
   licence: string
@@ -80,6 +82,7 @@ async function lookAt(github: GitHub, name: string, fields: string[], owners: Se
   const people = await github.all(`${path}/collaborators?affiliation=direct`)
   // The Free plan has no rules for a private repository, and the App may not read its files.
   const rules = it.private ? [] : (await github.all(`${path}/rulesets`)).map(rule => String(rule.name))
+  const starts = !it.private && (await github.all(`${path}/actions/policies`, 'policies')).some(policy => policy.name === STARTS)
   const wiki = name.startsWith('team-')
   const empty = !it.private && !wiki && await isEmpty(github, name)
   return {
@@ -91,6 +94,7 @@ async function lookAt(github: GitHub, name: string, fields: string[], owners: Se
     teams: Object.fromEntries(teams.map(team => [team.slug, team.permission])),
     people: people.filter(one => !owners.has(one.id)).map(one => ({ login: one.login, number: one.id })),
     rules,
+    starts,
     empty,
     purpose: it.private || wiki ? '' : await purposeOf(github, name),
     licence: it.license?.spdx_id ?? ''

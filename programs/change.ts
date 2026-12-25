@@ -2,7 +2,7 @@
 import { ORGANISATION, type Org } from './files.ts'
 import { GitHub } from './github.ts'
 import { boardOf, withBoard, type Change, type Doing } from './compare.ts'
-import type { Rule } from './rules.ts'
+import { startsPolicy, type Rule } from './rules.ts'
 import { isEmpty, openIssues, purposeOf, type Seen } from './seen.ts'
 
 const O = `/orgs/${ORGANISATION}`
@@ -20,6 +20,7 @@ export const PEOPLE_MAY = [
   `POST ${O}/repos`,
   `PATCH /repos/${ORGANISATION}/{listed}`,
   `POST /repos/${ORGANISATION}/{listed}/rulesets`,
+  `POST /repos/${ORGANISATION}/{listed}/actions/policies`,
   `DELETE /repos/${ORGANISATION}/{listed}/collaborators/{login}`,
   'copyProjectV2',
   'updateProjectV2',
@@ -32,6 +33,7 @@ export type Tools = {
   org: Org
   seen: Seen
   rules: Map<string, (repository: string) => Rule>
+  starts: string[]     // what may start a workflow
   purposes: Map<string, string>
   template: number
   turns?: number       // how often we still ask for first files, five seconds apart: two minutes for all of them together
@@ -88,6 +90,7 @@ async function doIt(it: Doing, tools: Tools): Promise<void> {
       for (const name of it.rules) await github.send('POST', `${repo(it.repository)}/rulesets`, tools.rules.get(name)!(it.repository))
       return
     }
+    case 'limit starts': return void await github.send('POST', `${repo(it.repository)}/actions/policies`, startsPolicy(tools.starts))
     case 'let team in': return void await github.send('PUT', `${O}/teams/${it.team}/repos/${ORGANISATION}/${it.repository}`, { permission: it.right })
     case 'put team out': return void await github.send('DELETE', `${O}/teams/${it.team}/repos/${ORGANISATION}/${it.repository}`)
     case 'put person out of repository': return void await github.send('DELETE', `${repo(it.repository)}/collaborators/${it.login}`)

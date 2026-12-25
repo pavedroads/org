@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { readYaml } from '../programs/files.ts'
+import { newFolder } from './company.ts'
 
 const PROGRAMS = join(import.meta.dirname, '../programs')
 
 test('a reader with one changed letter never starts', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'org-yaml-')), start = () => spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(join(folder, 'files.ts'))})`], { encoding: 'utf8' })
+  const folder = newFolder('org-yaml-'), start = () => spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(join(folder, 'files.ts'))})`], { encoding: 'utf8' })
   cpSync(PROGRAMS, folder, { recursive: true })
   assert.equal(start().status, 0)
   writeFileSync(join(folder, 'yaml/js-yaml.mjs'), readFileSync(join(folder, 'yaml/js-yaml.mjs'), 'utf8').replace('e', 'E'))

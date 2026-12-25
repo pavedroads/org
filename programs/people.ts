@@ -19,7 +19,7 @@ import { carryOut, PEOPLE_MAY, type Failed } from './change.ts'
 import { isFirstToday, writeCopy } from './copy.ts'
 import { isList, lineOf, readOrg, readYaml, type Org, type Problem } from './files.ts'
 import { GitHub } from './github.ts'
-import { readRules, rulesFor, type Rules } from './rules.ts'
+import { readRules, rulesFor, stands, STARTS, type Rules } from './rules.ts'
 import { look, type Seen } from './seen.ts'
 import { writeNews } from './news.ts'
 
@@ -48,7 +48,7 @@ const LISTS = ['accounts.yaml', 'guests.yaml', 'repositories.yaml']
 
 export async function people(options: Options): Promise<Result> {
   const { folder, tell = console.log, open = false, today = new Date().toISOString().slice(0, 10) } = options
-  const { org, rules, fields, board, problems } = readAll(folder, today)
+  const { org, rules, starts, fields, board, problems } = readAll(folder, today)
   for (const problem of problems) tell(`${problem.stops ? 'Mistake' : 'Note'} in ${problem.file}, line ${problem.line}: ${problem.text}`)
   if (!org.accounts.size || !org.teams.size) throw new Error('There is no account or no team left in the files. That can not be meant, so nothing happens.')
 
@@ -58,6 +58,7 @@ export async function people(options: Options): Promise<Result> {
   const wanted = (seen: Seen): Wanted => ({
     org, seen, today, fields, board,
     rulesOf: name => rulesFor(org.repositories.get(name)!, rules).map(rule => rule.name),
+    startsIn: name => !org.repositories.get(name)!.private && stands(rules, STARTS, name),
     ...(options.fromPave?.goOn ? { goOn: options.fromPave.goOn } : {}), ...(options.fromPave?.again ? { again: options.fromPave.again } : {}),
     // The first run only adds. And a mistake in a list never costs anybody their access. (A team file with a mistake holds up its own team only.)
     ...(options.keepMembers ? { keepMembers: true } : {}),
@@ -74,7 +75,7 @@ export async function people(options: Options): Promise<Result> {
   let failed: Failed[] = []
   if (options.write) {
     failed = await carryOut(compared.changes, {
-      github, org, seen, template: board.template, purposes: new Map([...org.teams.values()].map(team => [team.name, team.purpose])),
+      github, org, seen, starts, template: board.template, purposes: new Map([...org.teams.values()].map(team => [team.name, team.purpose])),
       rules: new Map([...rules.files.keys()].map(name => [name, repository => rulesFor(org.repositories.get(repository)!, rules).find(rule => rule.name === name)!])),
       ...(options.wait ? { wait: options.wait } : {})
     }, tell)
@@ -106,7 +107,7 @@ function report({ changes, held, notes }: Compared, tell: (line: string) => void
 }
 
 /** Everything that people.yml needs from the files. */
-export function readAll(folder: string, today: string): { org: Org, rules: Rules, fields: Record<string, unknown>, board: Wanted['board'], problems: Problem[] } {
+export function readAll(folder: string, today: string): { org: Org, rules: Rules, starts: string[], fields: Record<string, unknown>, board: Wanted['board'], problems: Problem[] } {
   const { org, problems } = readOrg(folder, today)
   const read = readRules(folder, org.repositories.keys())
   problems.push(...read.problems)
@@ -117,7 +118,9 @@ export function readAll(folder: string, today: string): { org: Org, rules: Rules
   }
   const board = list('settings/board.yaml'), file = 'settings/board.yaml', text = readFileSync(join(folder, file), 'utf8')
   for (const word of Object.keys(board)) if (!['template', 'public', 'columns'].includes(word)) problems.push({ file, line: lineOf(text, word), stops: true, text: `${word} is no word of this file. It knows template, public, columns.` })
-  return { org, rules: read.rules, fields: list('settings/repository.yaml'), problems, board: { template: Number(board.template), public: board.public === true, columns: Array.isArray(board.columns) ? board.columns.map(String) : [] } }
+  const { starts } = list('settings/actions.yaml')
+  if (!Array.isArray(starts) || !starts.length) problems.push({ file: 'settings/actions.yaml', line: 1, stops: true, text: 'starts has to name what may start a workflow.' })
+  return { org, rules: read.rules, starts: Array.isArray(starts) ? starts.map(String) : [], fields: list('settings/repository.yaml'), problems, board: { template: Number(board.template), public: board.public === true, columns: Array.isArray(board.columns) ? board.columns.map(String) : [] } }
 }
 
 if (import.meta.main) {

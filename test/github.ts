@@ -194,6 +194,14 @@ export class StandIn {
       repo.rulesets.push({ id: this.#next++, ...body, rules: filled })
       return { status: 201, body: repo.rulesets.at(-1) }
     }
+    if (rest === '/actions/policies') {
+      if (repo.private) return { status: 403, body: { message: 'Upgrade to GitHub Pro or make this repository public to enable this feature.' } }
+      const list: Body[] = repo.policies ??= []
+      if (method === 'GET') return { status: 200, body: { total_count: list.length, policies: list.map(({ id, name }) => ({ id, name })) } }
+      // GitHub writes "for all workflows" into it by itself (seen on 25 December).
+      list.push({ id: repo.id * 10 + list.length, ...body, conditions: { workflow_path: { include: ['~ALL'], exclude: [] }, ...body.conditions } })
+      return { status: 201, body: {} }
+    }
     if (rest === '/commits') return repo.commits.length ? { status: 200, body: repo.commits.toReversed().map(message => ({ commit: { message } })) } : { status: 409, body: { message: 'Git Repository is empty.' } }
     if ((hit = /^\/contents\/(.+)$/.exec(rest))) return repo.files.has(hit[1]!) ? { status: 200, body: { content: Buffer.from(repo.files.get(hit[1]!)!).toString('base64') } } : none
     if (rest === '/issues') return { status: 200, body: repo.issues.filter(issue => issue.created_at >= (query.get('since') ?? '')) }

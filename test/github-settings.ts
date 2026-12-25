@@ -65,11 +65,6 @@ export class Settings extends StandIn {
       if (method === 'PUT') for (const [field, value] of Object.entries(body)) if (!this.ignored.has(field)) it[field] = value
       return ok(it)
     }
-    if (rest === '/actions/policies') {
-      if (method === 'GET') return ok({ total_count: list.length, policies: list.map(({ id, name }) => ({ id, name })) })
-      list.push({ id: repo.id * 10 + list.length, ...body, conditions: { workflow_path: { include: ['~ALL'], exclude: [] }, ...body.conditions } })
-      return { status: 201, body: {} }
-    }
     if (rest === '/code-security-configuration') return this.attached.has(repo.name) ? ok({ status: 'enforced', configuration: this.configuration }) : { status: 404 }
     if (rest === '/contents/' && repo.name === 'images') return ok([{ name: 'README.md' }, { name: 'node-26.yaml' }])
     return super.repository(method, repo, rest, query, body)
