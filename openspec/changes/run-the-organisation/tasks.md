@@ -7,7 +7,7 @@
 - [ ] 1.2 Invite a second real account by its number, into the organisation and a team in one call. This needs somebody who accepts with that account. Until then recorded answers of GitHub stand in, and this task stays open. See that one message comes, that repositories, board and wiki are open a minute after the yes, and that all is closed a minute after its line has gone. Later let it in as a guest, without an invitation, and see that it reads and changes nothing.
   - Open: needs a second person who says yes.
 - [ ] 1.3 Make an empty repository, put in first files, write the rules, let a team in. See that it takes less than a minute, and that a push to `main` by the team is refused from the first moment.
-  - Open: files, rules and a team came onto five wikis within seconds. With first files from Pave, and a push by somebody who is no owner, nobody has seen it yet.
+  - Open: seen with `ledger` on 25 December: 12 seconds from the empty repository over Pave's first files and the rules to "settlement can write". A push by somebody who is no owner was not tried.
 - [x] 1.4 Send every file of `org/settings/` to our organisation and read it back (GitHub took the security file on 25 December). Add what `actions.yaml` does not say yet: what may start a workflow, written into each repository on the Free plan, and no machine of ours. Let the program read the nine buttons too. Compare, and see that each line GitHub refuses or ignores is found by the program and not by us.
 - [ ] 1.5 Try the two Apps without a key. Since 25 December GitHub trusts `people.yml` for `org-admin` and `settings.yml` for `org-settings`, both on `main` of `org`, after a merge (`push`), a call (`repository_dispatch`) or the timer (`schedule`). See that each of these three starts gets a token, and that a pull request, another branch and another file get none. A start by hand is a call too, so see that neither file has GitHub's own button for it (`workflow_dispatch`). Then, by hand, by an owner: throw the first keys away, and see that they open nothing any more.
   - Open: a merge and a call got a token, another branch and another file got none (401). The timer has to be seen, and an owner still has to throw the first keys away.
@@ -34,7 +34,7 @@
 
 - [x] 4.1 Read the five plain lists. The test shows that each of these is refused with its line: a repository that stands there twice, an unknown team or word, a name from before, an account without a number, a guest for 45 days, a week on the rota without a name. See that each repository there has its kind: it stands on one of the two lists in `specs/release`, or it is an app.
 - [ ] 4.2 Make, open, move and retire a repository, and write the page "An app changes team". See that a repository made by hand, a right given by hand and an Admin for a day are told to Security within the hour, that one without a licence is told to its team, and that nobody but Pave can push to `deployments`.
-  - Open: a right given by hand was gone after 90 seconds, and a repository without a line is told. Moving and ending a repository were tried against the stand-in only.
+  - Open: a right given by hand was gone after 90 seconds, a repository without a line is told, and `ledger` was made and opened. Moving, ending and losing a repository were tried against the stand-in only.
 
 ## 5. People
 
@@ -52,7 +52,7 @@
 - [x] 6.1 By hand, once: build the template with its five columns, and decide in it what happens to the card of a closed issue. See that a copy has all of it.
 - [x] 6.2 Make boards, find them by number, put them right, add the cards. The tests pass for two boards with one title, a closed board, a new column, a board without a team, an issue of ours, a stranger's issue, an alarm, and a card that the team removed.
 - [ ] 6.3 Make a wiki with its five pages and, with Pave, the card on its front page. See that a commit by the role `product` goes in, that a forced push is refused, and that the text outside the marks is the same to the letter.
-  - Open: the wikis stand, with their rules. The pages and the card come from others.
+  - Open: the wikis stand, with their rules. The five pages for a new one stand in `wiki/`, and Pave does not copy them yet.
 - [ ] 6.4 Write the org handbook in `team-platform/org/`, with `calendar.yaml`. The calendar begins with the domain, with Kubernetes 1.35, whose support ends on 28 February 2027, and with the next look at QEMU, its network library, the base image of its container, the two system images and `barman-cloud`, whose maker signs nothing (`specs/image-file`). The first page of the handbook is the domain: each record, and first the proof to GitHub, then the way there (`handbook/company-site`). See that somebody who did not write it finds who renews the domain, how the demo gets an address of its own, and what to do without the owner. A page whose date has passed brings one card and no second one, a test line that ends in 30 days brings an issue, and the check for private things passes.
 - [ ] 6.5 Make the nightly copy, and write the page "A board or a repository is gone". Follow it: delete a test board by hand, bring it back, and compare every column and card. See that nobody can open the copy without our key.
   - Open: the copy is made and locked, and was tried with a throwaway key. Pave has no key yet, and no program puts a board back.
