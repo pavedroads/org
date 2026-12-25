@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { readdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
-import { FILES, folderWith, github, run, settled } from './company.ts'
+import { readAll } from '../programs/people.ts'
+import { rulesFor, stands } from '../programs/rules.ts'
+import { FILES, folderWith, github, newFolder, run, settled, TODAY } from './company.ts'
 
 const repositories = FILES['repositories.yaml']!
 
@@ -26,13 +31,30 @@ test('Leila starts refunds', async () => {
   const after = await run(hub, folderWith(), { before: before.seen, wait })
   assert.ok(after.good, after.said.join('\n'))
   assert.deepEqual(hub.done.filter(line => line.includes('refunds')), [
-    'PATCH /repos/pavedroads/refunds', 'PATCH /repos/pavedroads/refunds', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'PUT /orgs/pavedroads/teams/checkout/repos/pavedroads/refunds'
-  ])
+    'PATCH /repos/pavedroads/refunds', 'PATCH /repos/pavedroads/refunds', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/actions/policies', 'PUT /orgs/pavedroads/teams/checkout/repos/pavedroads/refunds'
+  ], 'the team comes last')
   assert.equal(hub.done[0], 'POST /orgs/pavedroads/repos')
   const repo = hub.repos.get('refunds')!
   assert.deepEqual([repo.private, repo.allow_squash_merge, repo.allow_merge_commit, repo.allow_rebase_merge, repo.has_wiki, repo.description], [false, true, false, false, false, 'Gives customers their money back'])
   assert.deepEqual(repo.rulesets.map(rule => rule.name).sort(), ['main', 'tags'])
+  assert.deepEqual(repo.policies.map((one: { name: string }) => one.name), ['starts'])
   assert.deepEqual(Object.fromEntries(repo.teams), { checkout: 'push' })
+})
+
+test('a new line gets every guard by itself, also with our own where.yaml', () => {
+  const { org, rules, problems } = readAll(join(import.meta.dirname, '..'), TODAY), fresh = { name: 'a-new-app', team: 'checkout', private: false }
+  assert.deepEqual(problems, [])
+  assert.deepEqual(rulesFor(fresh, rules).map(rule => rule.name).filter(name => name !== 'versions'), ['main', 'tags'])
+  assert.ok(stands(rules, 'starts', fresh.name))
+  // Where `main` is missing stands there by name, and an app never does.
+  const without = [...org.repositories.values()].filter(one => !one.private && !one.retired && !one.name.startsWith('team-') && !rulesFor(one, rules).some(rule => rule.name === 'main'))
+  assert.deepEqual(without.map(one => one.name).filter(name => name !== 'deployments'), [])
+})
+
+test('a rule for a repository that nobody knows is refused, whatever the form', () => {
+  const said = (line: string) => { const folder = folderWith(), file = join(folder, 'settings/rules/where.yaml'); writeFileSync(file, `wiki: everywhere\ntags: everywhere\nmain: ${line}\napproval: nowhere\nversions: nowhere\nstarts: everywhere\n`); return readAll(folder, TODAY).problems.map(one => `${one.line}: ${one.text}`) }
+  for (const line of ['[refunds]', '{everywhereBut: [refunds]}', 'nowhere']) assert.deepEqual(said(line), [])
+  for (const line of ['[refund]', '{everywhereBut: [refund]}', '{everywhereBut: everywhere}', '{but: [refunds]}', 'all', '']) assert.match(said(line).join(), /^3: main: write everywhere, nowhere, a list, or \{everywhereBut/, line)
 })
 
 test('no team gets in before the files and the rules are there', async () => {
@@ -47,6 +69,10 @@ test('no team gets in before the files and the rules are there', async () => {
   hub.trouble.push({ method: 'POST', path: /ledger\/rulesets/, answer: { status: 422, body: { message: 'Validation Failed' } } })
   await run(hub, folderWith(files), { before: waits.seen })
   assert.equal(hub.repos.get('ledger')!.teams.size, 0)
+  // The same with the list of what may start a workflow.
+  hub.trouble.push({ method: 'POST', path: /ledger\/actions\/policies/, answer: { status: 422, body: { message: 'Validation Failed' } } })
+  await run(hub, folderWith(files), { before: waits.seen })
+  assert.deepEqual([hub.repos.get('ledger')!.teams.size, hub.repos.get('ledger')!.rulesets.length], [0, 2])
   // The next check goes on from there.
   const done = await run(hub, folderWith(files), { before: waits.seen })
   assert.ok(done.good, done.said.join('\n'))
@@ -127,4 +153,12 @@ test('GitHub says yes and changes nothing: the run says so', async () => {
   const after = await run(hub, folderWith(), { before: before.seen })
   assert.equal(after.good, false)
   assert.ok(after.said.some(line => line.startsWith('GitHub said yes to these, and they are not so')))
+})
+
+test('the tests leave no folder behind, also when one of them breaks off', () => {
+  const place = newFolder(), text = `const { folderWith } = await import(${JSON.stringify(join(import.meta.dirname, 'company.ts'))}); folderWith(); folderWith(); throw new Error('breaks off')`
+  const { status, stderr } = spawnSync(process.execPath, ['--input-type=module', '-e', text], { env: { ...process.env, TMPDIR: place }, encoding: 'utf8' })
+  assert.match(stderr, /breaks off/)
+  assert.equal(status, 1)
+  assert.deepEqual(readdirSync(place).filter(name => name.startsWith('org-')), [])
 })

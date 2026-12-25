@@ -11,7 +11,8 @@ export type Rule = {
   conditions: { ref_name: { include: string[], exclude: string[] } }
   rules: { type: string, parameters?: Record<string, any> }[]
 }
-export type Rules = { files: Map<string, Rule>, where: Map<string, 'everywhere' | 'nowhere' | string[]> }
+type Places = 'everywhere' | 'nowhere' | string[] | { everywhereBut: string[] }
+export type Rules = { files: Map<string, Rule>, where: Map<string, Places> }
 
 const FOLDER = 'settings/rules'
 const WHERE = `${FOLDER}/where.yaml`
@@ -31,23 +32,34 @@ export function readRules(folder: string, repositories: Iterable<string>): { rul
   const where: Rules['where'] = new Map()
   for (const [name, places] of Object.entries(isList(value) ? value : {})) {
     const no = (said: string) => void problems.push({ file: WHERE, line: lineOf(text, name), text: said, stops: true })
+    const list = isList(places) && Object.keys(places).join() === 'everywhereBut' ? places.everywhereBut : places
     if (!files.has(name) && !OTHERS.includes(name)) no(`There is no rule ${name}.`)
     else if (places === 'everywhere' || places === 'nowhere') where.set(name, places)
-    else if (Array.isArray(places) && places.every(one => known.has(one))) where.set(name, places)
-    else no(`${name}: write everywhere, nowhere, or a list of repositories that stand in repositories.yaml.`)
+    else if (Array.isArray(list) && list.every(one => known.has(one))) where.set(name, places as Places)
+    else no(`${name}: write everywhere, nowhere, a list, or {everywhereBut: [a list]}. The names have to stand in repositories.yaml.`)
   }
   for (const name of [...files.keys(), ...OTHERS]) if (!where.has(name) && !problems.length) problems.push({ file: WHERE, line: 1, stops: true, text: `The line for ${name} is missing.` })
   return { rules: { files, where }, problems }
 }
 
+/** Does this line of where.yaml reach the repository? */
+export function stands({ where }: Rules, name: string, repository: string): boolean {
+  const places = where.get(name)
+  if (Array.isArray(places)) return places.includes(repository)
+  return typeof places === 'object' ? !places.everywhereBut.includes(repository) : places === 'everywhere'
+}
+
+/** Our list of what may start a workflow, in the form in which GitHub takes it. */
+export const STARTS = 'starts'
+export const startsPolicy = (events: string[]) => ({ name: STARTS, enforcement: 'active', conditions: { workflow_path: { include: ['~ALL'], exclude: [] } }, rules: [{ type: 'restrict_action_events', parameters: { allowed_events: events } }] })
+
 /** The rules of one repository. GitHub takes none for a private one on the Free plan. */
-export function rulesFor(repository: Repository, { files, where }: Rules): Rule[] {
+export function rulesFor(repository: Repository, rules: Rules): Rule[] {
   if (repository.private || repository.retired) return []
   const wiki = repository.name.startsWith('team-')
-  const stands = (name: string) => { const places = where.get(name); return places === 'everywhere' || (Array.isArray(places) && places.includes(repository.name)) }
-  return [...files]
-    .filter(([name]) => stands(name) && name !== (wiki ? 'main' : 'wiki'))
-    .map(([, rule]) => stands('approval') ? rule : withoutApproval(rule))
+  return [...rules.files]
+    .filter(([name]) => stands(rules, name, repository.name) && name !== (wiki ? 'main' : 'wiki'))
+    .map(([, rule]) => stands(rules, 'approval', repository.name) ? rule : withoutApproval(rule))
 }
 
 /** Until the approval machine answers, `main` asks for a pull request only. Otherwise nobody could merge anything. */

@@ -1,7 +1,8 @@
 // The company of the story with real accounts, as files in a new folder, and the same company on the stand-in for GitHub.
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { isList, readOrg, readYaml } from '../programs/files.ts'
 import { people, type Options, type Result } from '../programs/people.ts'
 import { StandIn } from './github.ts'
 
@@ -27,17 +28,30 @@ export const FILES: Record<string, string> = {
 export const TODAY = '2026-12-25'
 
 export type Files = Record<string, string | null>
+/** A new folder that is gone when the tests end, also when one of them fails or breaks off. */
+export function newFolder(name = 'org-test-'): string {
+  const folder = mkdtempSync(join(tmpdir(), name))
+  process.on('exit', () => rmSync(folder, { recursive: true, force: true }))
+  return folder
+}
+process.setMaxListeners(0)
 export function folderWith(changes: Files = {}): string {
-  const folder = mkdtempSync(join(tmpdir(), 'org-test-'))
+  const folder = newFolder()
   cpSync(join(HERE, 'settings'), join(folder, 'settings'), { recursive: true })
-  writeFileSync(join(folder, 'settings/rules/where.yaml'), 'wiki: everywhere\ntags: everywhere\nmain: everywhere\napproval: everywhere\nversions: nowhere\nstarts: everywhere\n')
   writeFileSync(join(folder, 'settings/board.yaml'), readFileSync(join(HERE, 'settings/board.yaml'), 'utf8').replace(/^template: \d+/m, 'template: 1'))
   for (const [file, text] of Object.entries({ ...FILES, ...changes })) {
     if (text === null) continue
     mkdirSync(dirname(join(folder, file)), { recursive: true })
     writeFileSync(join(folder, file), text)
   }
+  writeFileSync(join(folder, 'settings/rules/where.yaml'), whereFor(folder))
   return folder
+}
+/** Our own where.yaml, so that the tests see what a new app really gets. Only the names that this company does not have are left out. */
+function whereFor(folder: string): string {
+  const { value } = readYaml('where.yaml', readFileSync(join(HERE, 'settings/rules/where.yaml'), 'utf8')), { org } = readOrg(folder, TODAY)
+  const here = (places: unknown): unknown => Array.isArray(places) ? places.filter(name => org.repositories.has(name)) : isList(places) ? Object.fromEntries(Object.entries(places).map(([word, names]) => [word, here(names)])) : places
+  return JSON.stringify(here(value), null, 1)
 }
 
 /** GitHub with everybody in the organisation, and two owners. */

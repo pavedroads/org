@@ -9,6 +9,7 @@ export type Doing =
   | { kind: 'change repository', repository: string, fields: Record<string, unknown> }
   | { kind: 'wait for the first files', repository: string }
   | { kind: 'put rules', repository: string, rules: string[] }
+  | { kind: 'limit starts', repository: string }
   | { kind: 'let team in', team: string, repository: string, right: Right }
   | { kind: 'put team out', team: string, repository: string }
   | { kind: 'put person out of repository', login: string, repository: string }
@@ -42,6 +43,7 @@ export type Wanted = {
   fields: Record<string, unknown>                        // settings/repository.yaml
   board: { template: number, public: boolean, columns: string[] }
   rulesOf: (repository: string) => string[]              // names of the rules that belong there
+  startsIn: (repository: string) => boolean              // the list of what may start a workflow belongs there
   goOn?: string[]                                        // accounts that Security agreed to let go
   again?: string[]                                       // accounts that get a second invitation
   onlyAdd?: boolean
@@ -183,8 +185,12 @@ function repositories(wanted: Wanted, notes: Note[]): Change[] {
     }
     // Files first, then the rules, and people last. Whoever waits stands at the end, so that nobody else waits with them.
     if (!line.private && !wiki && (!it || it.empty)) say(`${name} waits for its first files from Pave`, { kind: 'wait for the first files', repository: name })
-    const missing = wanted.rulesOf(name).filter(rule => !it?.rules.includes(rule))
-    if (missing.length) say(`${name} gets the ${missing.length === 1 ? 'rule' : 'rules'} ${missing.join(' and ')}`, { kind: 'put rules', repository: name, rules: missing })
+    // Once the team is in, settings.yml looks after the rules. Two programs that mend the same thing at once would get in each other's way.
+    if (!team || !it?.teams[team.name]) {
+      const missing = wanted.rulesOf(name).filter(rule => !it?.rules.includes(rule))
+      if (missing.length) say(`${name} gets the ${missing.length === 1 ? 'rule' : 'rules'} ${missing.join(' and ')}`, { kind: 'put rules', repository: name, rules: missing })
+      if (wanted.startsIn(name) && !it?.starts) say(`${name} gets the list of what may start a workflow`, { kind: 'limit starts', repository: name })
+    }
     if (!team) continue
 
     const right: Right = name === 'deployments' ? 'pull' : 'push'
