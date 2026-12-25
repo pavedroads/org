@@ -47,6 +47,13 @@ test('one page that fails makes the whole answer fail', async () => {
   await assert.rejects(client(hub).all('/orgs/pavedroads/members'), /not accessible/)
 })
 
+test('something else than a list, and a list that is not there, are no empty list', async () => {
+  const hub = github()
+  hub.trouble.push({ path: /members/, answer: { status: 200, body: { message: 'Try again later' } } }, { path: /members/, answer: { status: 404 } })
+  await assert.rejects(client(hub).all('/orgs/pavedroads/members'), /gave no list/)
+  await assert.rejects(client(hub).all('/orgs/pavedroads/members'), /gave no list/)
+})
+
 test('a line that breaks off once is asked again, a change that may have happened is not', async () => {
   const hub = github()
   hub.trouble.push({ path: /members/, answer: 'no line' }, { path: /members/, answer: { status: 502 } })

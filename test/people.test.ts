@@ -125,6 +125,16 @@ test('Three at once', async () => {
   assert.deepEqual(inTeam(hub, 'checkout'), ['sofia-marques'])
 })
 
+test('three people from three teams stop the check too, two do not', async () => {
+  const { hub, before } = await settled()
+  const two = { ...teamFile('checkout', '  owen-price: engineer\n', ''), ...teamFile('settlement', '  chloe-dubois: engineer\n', '') }
+  const stopped = await run(hub, folderWith({ ...two, ...teamFile('platform', '  mateo-ruiz: platform\n', '') }), { before: before.seen })
+  assert.ok(stopped.said.some(line => line.includes('Nobody was taken out: 3 people would lose their access at once')))
+  assert.deepEqual([inTeam(hub, 'checkout').length, inTeam(hub, 'settlement').length, inTeam(hub, 'platform').length], [4, 3, 3])
+  await run(hub, folderWith(two), { before: before.seen })
+  assert.deepEqual([inTeam(hub, 'checkout').length, inTeam(hub, 'settlement').length], [3, 2])
+})
+
 test('a "go on" that the App pave did not send is refused', () => {
   const payload = JSON.stringify({ goOn: ['owen-price', 7], inviteAgain: ['yuki-tanaka'] })
   assert.deepEqual(fromPave('pavedroads-pave[bot]', payload), { goOn: ['owen-price'], again: ['yuki-tanaka'] })
@@ -198,6 +208,11 @@ test('A third owner', async () => {
   assert.equal(after.good, false, 'a run that ends badly is an alarm')
   assert.ok(after.said.some(line => line.includes('An owner of the organisation has no line in strong-accounts.yaml')))
   assert.equal(hub.members.get(42), 'admin', 'the account keeps its right')
+  hub.person(99, 'somebody-else', 'admin')
+  const stranger = await run(hub, folderWith(), { before: before.seen })
+  assert.ok(hub.members.has(99), 'a program never puts an owner out, not even one without a line')
+  assert.ok(stranger.details.some(line => line.includes('somebody-else is an owner without a line')))
+  hub.members.delete(99)
   hub.members.set(42, 'member')
   hub.members.set(2, 'member')
   const missing = await run(hub, folderWith(), { before: before.seen })
