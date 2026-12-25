@@ -43,10 +43,10 @@ test('only an owner can open a board to everybody: Security is told, and no team
   const { hub, before } = await settled()
   const told = await run(hub, folderWith(), { before: before.seen })
   assert.ok(told.good)
-  assert.equal(told.notes.filter(note => note.to === 'security' && note.say.includes('closed to strangers')).length, 5)
+  assert.equal(told.notes.filter(note => note.to === 'security' && note.say.startsWith('Not open to everybody, as settings/board.yaml says: board 2 of checkout, ')).length, 1)
   for (const board of hub.boards) board.public = true
   const quiet = await run(hub, folderWith(), { before: before.seen })
-  assert.ok(!quiet.notes.some(note => note.say.includes('closed to strangers')))
+  assert.ok(!quiet.notes.some(note => note.say.startsWith('Not open')))
 })
 
 test('A new column', async () => {

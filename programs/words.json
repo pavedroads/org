@@ -1,0 +1,819 @@
+{
+ "from": "github/rest-api-description, api.github.com.json, version 1.1.4, MIT. SHA-256 4dce9e1717057156657c7206ad42bff60f6ca1e6982a4525d75ad5fcc2f1ceb3",
+ "settings": {
+  "organization": {
+   "billing_email": {
+    "type": "string"
+   },
+   "company": {
+    "type": "string"
+   },
+   "email": {
+    "type": "string"
+   },
+   "twitter_username": {
+    "type": "string"
+   },
+   "location": {
+    "type": "string"
+   },
+   "name": {
+    "type": "string"
+   },
+   "description": {
+    "type": "string"
+   },
+   "has_organization_projects": {
+    "type": "boolean"
+   },
+   "has_repository_projects": {
+    "type": "boolean"
+   },
+   "default_repository_permission": {
+    "type": "string",
+    "may": [
+     "read",
+     "write",
+     "admin",
+     "none"
+    ],
+    "default": "read"
+   },
+   "members_can_create_repositories": {
+    "type": "boolean",
+    "default": true
+   },
+   "members_can_create_internal_repositories": {
+    "type": "boolean"
+   },
+   "members_can_create_private_repositories": {
+    "type": "boolean"
+   },
+   "members_can_create_public_repositories": {
+    "type": "boolean"
+   },
+   "members_allowed_repository_creation_type": {
+    "type": "string",
+    "may": [
+     "all",
+     "private",
+     "none"
+    ]
+   },
+   "members_can_create_pages": {
+    "type": "boolean",
+    "default": true
+   },
+   "members_can_create_public_pages": {
+    "type": "boolean",
+    "default": true
+   },
+   "members_can_create_private_pages": {
+    "type": "boolean",
+    "default": true
+   },
+   "members_can_fork_private_repositories": {
+    "type": "boolean",
+    "default": false
+   },
+   "web_commit_signoff_required": {
+    "type": "boolean",
+    "default": false
+   },
+   "blog": {
+    "type": "string"
+   },
+   "advanced_security_enabled_for_new_repositories": {
+    "type": "boolean"
+   },
+   "dependabot_alerts_enabled_for_new_repositories": {
+    "type": "boolean"
+   },
+   "dependabot_security_updates_enabled_for_new_repositories": {
+    "type": "boolean"
+   },
+   "dependency_graph_enabled_for_new_repositories": {
+    "type": "boolean"
+   },
+   "secret_scanning_enabled_for_new_repositories": {
+    "type": "boolean"
+   },
+   "secret_scanning_push_protection_enabled_for_new_repositories": {
+    "type": "boolean"
+   },
+   "secret_scanning_push_protection_custom_link_enabled": {
+    "type": "boolean"
+   },
+   "secret_scanning_push_protection_custom_link": {
+    "type": "string"
+   },
+   "deploy_keys_enabled_for_repositories": {
+    "type": "boolean"
+   }
+  },
+  "immutable-releases": {
+   "enforced_repositories": {
+    "type": "string",
+    "may": [
+     "all",
+     "none",
+     "selected"
+    ]
+   },
+   "selected_repository_ids": {
+    "type": "array"
+   }
+  },
+  "permissions": {
+   "enabled_repositories": {
+    "type": "string",
+    "may": [
+     "all",
+     "none",
+     "selected"
+    ]
+   },
+   "allowed_actions": {
+    "type": "string",
+    "may": [
+     "all",
+     "local_only",
+     "selected"
+    ]
+   },
+   "sha_pinning_required": {
+    "type": "boolean"
+   }
+  },
+  "selected-actions": {
+   "github_owned_allowed": {
+    "type": "boolean"
+   },
+   "verified_allowed": {
+    "type": "boolean"
+   },
+   "patterns_allowed": {
+    "type": "array"
+   }
+  },
+  "workflow": {
+   "default_workflow_permissions": {
+    "type": "string",
+    "may": [
+     "read",
+     "write"
+    ]
+   },
+   "can_approve_pull_request_reviews": {
+    "type": "boolean"
+   }
+  },
+  "fork-pr-contributor-approval": {
+   "approval_policy": {
+    "type": "string",
+    "may": [
+     "first_time_contributors_new_to_github",
+     "first_time_contributors",
+     "all_external_contributors"
+    ]
+   }
+  },
+  "self-hosted-runners": {
+   "enabled_repositories": {
+    "type": "string",
+    "may": [
+     "all",
+     "selected",
+     "none"
+    ]
+   }
+  },
+  "configuration": {
+   "name": {
+    "type": "string"
+   },
+   "description": {
+    "type": "string"
+   },
+   "advanced_security": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "code_security",
+     "secret_protection"
+    ]
+   },
+   "code_security": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "dependency_graph": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "dependency_graph_autosubmit_action": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "dependency_graph_autosubmit_action_options": {
+    "type": "object"
+   },
+   "dependabot_alerts": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "dependabot_reachability": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "dependabot_security_updates": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "dependabot_delegated_alert_dismissal": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "code_scanning_default_setup": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "code_scanning_default_setup_options": {
+    "type": "object"
+   },
+   "code_scanning_options": {
+    "type": "object"
+   },
+   "code_scanning_delegated_alert_dismissal": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ],
+    "default": "disabled"
+   },
+   "secret_protection": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "secret_scanning": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "secret_scanning_push_protection": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "secret_scanning_delegated_bypass": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "secret_scanning_delegated_bypass_options": {
+    "type": "object"
+   },
+   "secret_scanning_validity_checks": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "secret_scanning_non_provider_patterns": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "secret_scanning_generic_secrets": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "secret_scanning_generic_secrets_push_protection": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "secret_scanning_delegated_alert_dismissal": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "secret_scanning_extended_metadata": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "private_vulnerability_reporting": {
+    "type": "string",
+    "may": [
+     "enabled",
+     "disabled",
+     "not_set"
+    ]
+   },
+   "enforcement": {
+    "type": "string",
+    "may": [
+     "enforced",
+     "unenforced"
+    ]
+   }
+  },
+  "default": {
+   "default_for_new_repos": {
+    "type": "string",
+    "may": [
+     "all",
+     "none",
+     "private_and_internal",
+     "public"
+    ]
+   }
+  },
+  "repository": {
+   "name": {
+    "type": "string"
+   },
+   "description": {
+    "type": "string"
+   },
+   "homepage": {
+    "type": "string"
+   },
+   "private": {
+    "type": "boolean",
+    "default": false
+   },
+   "visibility": {
+    "type": "string",
+    "may": [
+     "public",
+     "private"
+    ]
+   },
+   "security_and_analysis": {
+    "type": "object"
+   },
+   "has_issues": {
+    "type": "boolean",
+    "default": true
+   },
+   "has_projects": {
+    "type": "boolean",
+    "default": true
+   },
+   "has_wiki": {
+    "type": "boolean",
+    "default": true
+   },
+   "has_pull_requests": {
+    "type": "boolean",
+    "default": true
+   },
+   "pull_request_creation_policy": {
+    "type": "string",
+    "may": [
+     "all",
+     "collaborators_only"
+    ]
+   },
+   "is_template": {
+    "type": "boolean",
+    "default": false
+   },
+   "default_branch": {
+    "type": "string"
+   },
+   "allow_squash_merge": {
+    "type": "boolean",
+    "default": true
+   },
+   "allow_merge_commit": {
+    "type": "boolean",
+    "default": true
+   },
+   "allow_rebase_merge": {
+    "type": "boolean",
+    "default": true
+   },
+   "allow_auto_merge": {
+    "type": "boolean",
+    "default": false
+   },
+   "delete_branch_on_merge": {
+    "type": "boolean",
+    "default": false
+   },
+   "allow_update_branch": {
+    "type": "boolean",
+    "default": false
+   },
+   "use_squash_pr_title_as_default": {
+    "type": "boolean",
+    "default": false
+   },
+   "squash_merge_commit_title": {
+    "type": "string",
+    "may": [
+     "PR_TITLE",
+     "COMMIT_OR_PR_TITLE"
+    ]
+   },
+   "squash_merge_commit_message": {
+    "type": "string",
+    "may": [
+     "PR_BODY",
+     "COMMIT_MESSAGES",
+     "BLANK"
+    ]
+   },
+   "merge_commit_title": {
+    "type": "string",
+    "may": [
+     "PR_TITLE",
+     "MERGE_MESSAGE"
+    ]
+   },
+   "merge_commit_message": {
+    "type": "string",
+    "may": [
+     "PR_BODY",
+     "PR_TITLE",
+     "BLANK"
+    ]
+   },
+   "archived": {
+    "type": "boolean",
+    "default": false
+   },
+   "allow_forking": {
+    "type": "boolean",
+    "default": false
+   },
+   "web_commit_signoff_required": {
+    "type": "boolean",
+    "default": false
+   }
+  }
+ },
+ "rules": {
+  "creation": {},
+  "update": {
+   "update_allows_fetch_and_merge": {
+    "type": "boolean"
+   }
+  },
+  "deletion": {},
+  "required_linear_history": {},
+  "merge_queue": {
+   "check_response_timeout_minutes": {
+    "type": "integer"
+   },
+   "grouping_strategy": {
+    "type": "string",
+    "may": [
+     "ALLGREEN",
+     "HEADGREEN"
+    ]
+   },
+   "max_entries_to_build": {
+    "type": "integer"
+   },
+   "max_entries_to_merge": {
+    "type": "integer"
+   },
+   "merge_method": {
+    "type": "string",
+    "may": [
+     "MERGE",
+     "SQUASH",
+     "REBASE"
+    ]
+   },
+   "min_entries_to_merge": {
+    "type": "integer"
+   },
+   "min_entries_to_merge_wait_minutes": {
+    "type": "integer"
+   }
+  },
+  "required_deployments": {
+   "required_deployment_environments": {
+    "type": "array"
+   }
+  },
+  "required_signatures": {},
+  "pull_request": {
+   "allowed_merge_methods": {
+    "type": "array"
+   },
+   "dismiss_stale_reviews_on_push": {
+    "type": "boolean"
+   },
+   "dismissal_restriction": {
+    "type": "object"
+   },
+   "require_code_owner_review": {
+    "type": "boolean"
+   },
+   "require_extra_approval_for_unattributed_changes": {
+    "type": "boolean"
+   },
+   "require_last_push_approval": {
+    "type": "boolean"
+   },
+   "required_approving_review_count": {
+    "type": "integer"
+   },
+   "required_review_thread_resolution": {
+    "type": "boolean"
+   },
+   "required_reviewers": {
+    "type": "array"
+   }
+  },
+  "required_status_checks": {
+   "do_not_enforce_on_create": {
+    "type": "boolean"
+   },
+   "required_status_checks": {
+    "type": "array"
+   },
+   "strict_required_status_checks_policy": {
+    "type": "boolean"
+   }
+  },
+  "non_fast_forward": {},
+  "commit_message_pattern": {
+   "name": {
+    "type": "string"
+   },
+   "negate": {
+    "type": "boolean"
+   },
+   "operator": {
+    "type": "string",
+    "may": [
+     "starts_with",
+     "ends_with",
+     "contains",
+     "regex"
+    ]
+   },
+   "pattern": {
+    "type": "string"
+   }
+  },
+  "commit_author_email_pattern": {
+   "name": {
+    "type": "string"
+   },
+   "negate": {
+    "type": "boolean"
+   },
+   "operator": {
+    "type": "string",
+    "may": [
+     "starts_with",
+     "ends_with",
+     "contains",
+     "regex"
+    ]
+   },
+   "pattern": {
+    "type": "string"
+   }
+  },
+  "committer_email_pattern": {
+   "name": {
+    "type": "string"
+   },
+   "negate": {
+    "type": "boolean"
+   },
+   "operator": {
+    "type": "string",
+    "may": [
+     "starts_with",
+     "ends_with",
+     "contains",
+     "regex"
+    ]
+   },
+   "pattern": {
+    "type": "string"
+   }
+  },
+  "branch_name_pattern": {
+   "name": {
+    "type": "string"
+   },
+   "negate": {
+    "type": "boolean"
+   },
+   "operator": {
+    "type": "string",
+    "may": [
+     "starts_with",
+     "ends_with",
+     "contains",
+     "regex"
+    ]
+   },
+   "pattern": {
+    "type": "string"
+   }
+  },
+  "tag_name_pattern": {
+   "name": {
+    "type": "string"
+   },
+   "negate": {
+    "type": "boolean"
+   },
+   "operator": {
+    "type": "string",
+    "may": [
+     "starts_with",
+     "ends_with",
+     "contains",
+     "regex"
+    ]
+   },
+   "pattern": {
+    "type": "string"
+   }
+  },
+  "workflows": {
+   "do_not_enforce_on_create": {
+    "type": "boolean"
+   },
+   "workflows": {
+    "type": "array"
+   }
+  },
+  "code_scanning": {
+   "code_scanning_tools": {
+    "type": "array"
+   }
+  },
+  "code_quality": {
+   "severity": {
+    "type": "string",
+    "may": [
+     "errors",
+     "warnings",
+     "notes",
+     "all"
+    ]
+   }
+  },
+  "code_coverage": {
+   "max_coverage_drop": {
+    "type": "number"
+   },
+   "minimum_coverage": {
+    "type": "number"
+   }
+  },
+  "copilot_code_review": {
+   "review_draft_pull_requests": {
+    "type": "boolean"
+   },
+   "review_on_push": {
+    "type": "boolean"
+   }
+  },
+  "license_compliance_scanning": {},
+  "file_path_restriction": {
+   "ignored_file_paths": {
+    "type": "array"
+   },
+   "restricted_file_paths": {
+    "type": "array"
+   }
+  },
+  "max_file_path_length": {
+   "max_file_path_length": {
+    "type": "integer"
+   }
+  },
+  "file_extension_restriction": {
+   "restricted_file_extensions": {
+    "type": "array"
+   }
+  },
+  "max_file_size": {
+   "ignored_file_paths": {
+    "type": "array"
+   },
+   "max_file_size": {
+    "type": "integer"
+   }
+  }
+ },
+ "starts": [
+  "branch_protection_rule",
+  "check_run",
+  "check_suite",
+  "create",
+  "delete",
+  "deployment",
+  "deployment_status",
+  "discussion",
+  "discussion_comment",
+  "fork",
+  "gollum",
+  "image_version",
+  "issue_comment",
+  "issues",
+  "label",
+  "merge_group",
+  "milestone",
+  "page_build",
+  "project",
+  "project_card",
+  "project_column",
+  "public",
+  "pull_request",
+  "pull_request_review",
+  "pull_request_review_comment",
+  "pull_request_target",
+  "push",
+  "registry_package",
+  "release",
+  "repository_dispatch",
+  "schedule",
+  "status",
+  "watch",
+  "workflow_call",
+  "workflow_dispatch",
+  "workflow_run"
+ ]
+}

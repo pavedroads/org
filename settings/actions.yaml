@@ -1,0 +1,9 @@
+# GitHub Actions, in GitHub's own words.
+permissions: {enabled_repositories: all, allowed_actions: selected, sha_pinning_required: true}
+selected-actions: {github_owned_allowed: true, verified_allowed: false, patterns_allowed: ["pavedroads/*"]}
+workflow: {default_workflow_permissions: read, can_approve_pull_request_reviews: false}
+fork-pr-contributor-approval: {approval_policy: all_external_contributors}
+self-hosted-runners: {enabled_repositories: none}    # no machine of ours ever runs a workflow
+# What may start a workflow. Never a comment, an issue, `workflow_run` or `pull_request_target`: strangers could use those.
+# On the Free plan GitHub takes this list in each repository only. Which ones have it stands in rules/where.yaml, in the line `starts`.
+starts: [push, pull_request, merge_group, schedule, repository_dispatch, workflow_dispatch, workflow_call, release]

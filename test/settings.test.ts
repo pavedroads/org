@@ -1,0 +1,153 @@
+import assert from 'node:assert/strict'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { settings, SETTINGS_MAY, type Options } from '../programs/settings.ts'
+import { GitHub } from '../programs/github.ts'
+import { readSettings } from '../programs/settings-files.ts'
+import { FILES, folderWith } from './company.ts'
+import { Settings } from './github-settings.ts'
+
+const NAMES = ['org', 'refunds', 'payouts', 'merchant-app', 'deployments', 'images']
+const LISTS = { 'repositories.yaml': `${FILES['repositories.yaml']}images: platform\n` }
+
+function github(): Settings {
+  const hub = new Settings()
+  for (const name of NAMES) hub.repo(name)
+  return hub
+}
+async function run(hub: Settings, folder = folderWith(LISTS), more: Partial<Options> = {}) {
+  const said: string[] = []
+  const result = await settings({ folder, write: true, open: true, token: 'key-of-github', fetch: hub.fetch, wait: async () => {}, tell: line => said.push(line), ...more })
+  return { ...result, said }
+}
+/** GitHub as the files say, after a first run. The wikis have their lines and are not there yet: that stops nobody. */
+async function settled() {
+  const hub = github(), first = await run(hub)
+  assert.ok(first.good, first.said.join('\n'))
+  hub.changes.length = 0
+  return hub
+}
+const rule = (hub: Settings, repo: string, name: string) => hub.repos.get(repo)!.rulesets.find(one => one.name === name)!
+
+test('a second run changes nothing', async () => {
+  const hub = await settled(), second = await run(hub)
+  assert.deepEqual(second.said, ['GitHub is as the files say.'])
+  assert.deepEqual(hub.changes, [])
+})
+
+test('An owner lets themself through', async () => {
+  const hub = await settled()
+  rule(hub, 'refunds', 'main').bypass_actors = [{ actor_type: 'OrganizationAdmin', actor_id: null, bypass_mode: 'always' }]
+  const after = await run(hub)
+  assert.deepEqual(rule(hub, 'refunds', 'main').bypass_actors, [])
+  assert.ok(after.details.some(line => line.startsWith('refunds, rule main: who may go around it is')), 'Security is told')
+})
+
+test('a rule that comes back without the list of who may go around it counts as different', async () => {
+  const hub = await settled()
+  delete rule(hub, 'refunds', 'main').bypass_actors
+  const { said } = await run(hub, undefined, { write: false })
+  assert.ok(said.some(line => line.includes('GitHub does not say who may go around it')))
+})
+
+test('a stranger who reads the run learns only that something differed', async () => {
+  const hub = await settled()
+  rule(hub, 'refunds', 'tags').enforcement = 'disabled'
+  hub.there.get('/orgs/pavedroads')!.two_factor_requirement_enabled = false
+  const { said } = await run(hub, undefined, { open: false })
+  assert.deepEqual(said, ['1 setting differs from the files.', '1 thing only a person can put right.', 'Read back: all of them are as the files say.'])
+  assert.equal(rule(hub, 'refunds', 'tags').enforcement, 'active')
+})
+
+test('GitHub says yes and changes nothing', async () => {
+  const hub = await settled()
+  hub.there.get('/orgs/pavedroads')!.members_can_create_pages = true
+  hub.ignored.add('members_can_create_pages')
+  const after = await run(hub)
+  assert.equal(after.good, false)
+  assert.ok(after.said.includes('1 did not take.'))
+})
+
+test('The second factor is off', async () => {
+  const hub = await settled()
+  hub.there.get('/orgs/pavedroads')!.two_factor_requirement_enabled = false
+  const after = await run(hub)
+  assert.equal(after.good, false, 'a run that ends badly is an alarm')
+  assert.match(after.details.join(), /Two-factor sign-in.*should be for everybody/)
+  assert.deepEqual(hub.changes, [])
+})
+
+test('A key in a commit: the guards that stop it are back within the hour', async () => {
+  const hub = await settled()
+  hub.configuration.secret_scanning_push_protection = 'disabled'
+  hub.attached.delete('payouts')
+  hub.standard = 'none'
+  const after = await run(hub)
+  assert.ok(after.good, after.said.join('\n'))
+  assert.deepEqual([hub.configuration.secret_scanning_push_protection, hub.configuration.dependabot_alerts, hub.standard, hub.attached.has('payouts')], ['enabled', 'enabled', 'public', true])
+})
+
+test('A comment gives an order: the list of what may start a workflow is put right', async () => {
+  const hub = await settled(), [policy] = hub.repos.get('payouts')!.policies
+  assert.ok(!policy.rules[0].parameters.allowed_events.includes('issue_comment'))
+  policy.rules[0].parameters.allowed_events.push('issue_comment')
+  await run(hub)
+  assert.ok(!hub.repos.get('payouts')!.policies[0].rules[0].parameters.allowed_events.includes('issue_comment'))
+})
+
+test('A check with the right name: only the App pave-approval can report it', () => {
+  const main = JSON.parse(readFileSync(join(import.meta.dirname, '../settings/rules/main.json'), 'utf8'))
+  assert.deepEqual(main.rules.find((one: { type: string }) => one.type === 'required_status_checks').parameters.required_status_checks, [{ context: 'approval', integration_id: 6385411 }])
+})
+
+test('a rule that no file knows, a strange App, a right too many, a token and a closed image are told, and nothing is taken away', async () => {
+  const hub = await settled()
+  hub.repos.get('refunds')!.rulesets.push({ id: 5, name: 'by-hand' })
+  hub.apps[0]!.permissions.administration = 'write'
+  hub.apps.push({ app_id: 1, app_slug: 'somebody-elses', permissions: {}, events: [], repository_selection: 'all', suspended_at: null })
+  hub.tokens.push({ id: 1 })
+  hub.images.set('images/node-26', false)
+  const { details } = await run(hub), all = details.join('\n')
+  for (const words of ['refunds has a rule by-hand', 'The App pave may write administration', 'The App somebody-elses is installed', 'there are 1 approved', "Strangers can't fetch ghcr.io/pavedroads/images/node-26"]) assert.ok(all.includes(words), words)
+  assert.deepEqual(hub.changes, [])
+})
+
+test('until the approval machine answers, main asks for a pull request only', async () => {
+  const hub = github(), folder = folderWith(LISTS)
+  writeFileSync(join(folder, 'settings/rules/where.yaml'), 'wiki: everywhere\ntags: everywhere\nmain: [org]\napproval: nowhere\nversions: nowhere\nstarts: nowhere\n')
+  await run(hub, folder, { only: ['rules'] })
+  assert.deepEqual(rule(hub, 'org', 'main').rules.map((one: { type: string }) => one.type), ['deletion', 'non_fast_forward', 'pull_request'])
+  assert.deepEqual(hub.repos.get('refunds')!.rulesets.map(one => one.name), ['tags'])
+})
+
+test('the settings program can not delete anything, and not change a repository without a line', async () => {
+  const hub = github(), client = new GitHub({ token: 'x', may: SETTINGS_MAY, listed: ['refunds'], fetch: hub.fetch })
+  for (const [method, path] of [['DELETE', '/orgs/pavedroads'], ['DELETE', '/repos/pavedroads/refunds'], ['DELETE', '/repos/pavedroads/refunds/rulesets/1'], ['PATCH', '/repos/pavedroads/refunds'], ['PUT', '/repos/pavedroads/other/rulesets/1'], ['PUT', '/orgs/pavedroads/memberships/x']] as const) {
+    await assert.rejects(client.send(method, path, {}), /may not do that/, `${method} ${path}`)
+  }
+})
+
+const mistakes = (file: string, change: (text: string) => string) => {
+  const folder = folderWith(), path = join(folder, 'settings', file), before = readFileSync(path, 'utf8'), after = change(before)
+  assert.notEqual(before, after, 'the test changes something')
+  writeFileSync(path, after)
+  return readSettings(folder, []).problems.filter(one => !one.file.endsWith('where.yaml')).map(one => `${one.file.replace('settings/', '')}:${one.line}: ${one.text}`)
+}
+
+test('a wrong word is refused with the right one', () => {
+  assert.deepEqual(mistakes('organization.yaml', text => text.replace('members_can_create_pages', 'member_can_create_pages')), ['organization.yaml:6: GitHub knows no member_can_create_pages here. Did you mean members_can_create_pages?'])
+  assert.match(mistakes('organization.yaml', text => text.replace('default_repository_permission: none', 'default_repository_permission: nobody'))[0]!, /^organization.yaml:3: default_repository_permission can't be nobody. GitHub takes read, write, admin, none./)
+  assert.match(mistakes('actions.yaml', text => text.replace('sha_pinning_required: true', 'sha_pinning_required: yes'))[0]!, /needs true or false/)
+  assert.match(mistakes('actions.yaml', text => text.replace('schedule,', 'shedule,'))[0]!, /no start called shedule. Did you mean schedule/)
+  assert.match(mistakes('repository.yaml', text => text.replace('has_wiki', 'has_wikis'))[0]!, /Did you mean has_wiki\?/)
+  assert.match(mistakes('rules/main.json', text => text.replace('require_code_owner_review', 'require_owner_review'))[0]!, /no require_owner_review in the rule pull_request/)
+})
+
+test('a security file with a line missing is refused', () => {
+  assert.deepEqual(mistakes('security.yaml', text => text.replace(/ {4}secret_scanning_push_protection.*\n/, '')), ['security.yaml:2: secret_scanning_push_protection is missing in every-repository. GitHub would switch it off, so write down what it should be.'])
+})
+
+test('a start that strangers could use is refused', () => {
+  for (const start of ['issue_comment', 'issues', 'pull_request_target', 'workflow_run']) assert.match(mistakes('actions.yaml', text => text.replace('starts: [push,', `starts: [push, ${start},`))[0]!, new RegExp(`${start} may never start a workflow`))
+})

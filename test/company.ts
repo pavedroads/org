@@ -30,7 +30,7 @@ export type Files = Record<string, string | null>
 export function folderWith(changes: Files = {}): string {
   const folder = mkdtempSync(join(tmpdir(), 'org-test-'))
   cpSync(join(HERE, 'settings'), join(folder, 'settings'), { recursive: true })
-  writeFileSync(join(folder, 'settings/rules/where.yaml'), 'wiki: everywhere\ntags: everywhere\nmain: everywhere\napproval: everywhere\nversions: nowhere\n')
+  writeFileSync(join(folder, 'settings/rules/where.yaml'), 'wiki: everywhere\ntags: everywhere\nmain: everywhere\napproval: everywhere\nversions: nowhere\nstarts: everywhere\n')
   writeFileSync(join(folder, 'settings/board.yaml'), readFileSync(join(HERE, 'settings/board.yaml'), 'utf8').replace(/^template: \d+/m, 'template: 1'))
   for (const [file, text] of Object.entries({ ...FILES, ...changes })) {
     if (text === null) continue

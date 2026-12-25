@@ -1,0 +1,71 @@
+# What only a click can change. Each line has the value we want, and says who looks.
+# `field` is GitHub's own word, with the value that the hourly check reads. `look` names something that the check does instead.
+- what: Two-factor sign-in
+  want: for everybody
+  seenBy: the hourly check
+  field: {two_factor_requirement_enabled: true}
+  where: Authentication security
+- what: Who may delete or move a repository
+  want: owners only
+  seenBy: the hourly check
+  field: {members_can_delete_repositories: false}
+  where: Member privileges
+- what: Who may make a repository public or private
+  want: owners only
+  seenBy: the hourly check
+  field: {members_can_change_repo_visibility: false}
+  where: Member privileges
+- what: Who may create a team
+  want: owners only
+  seenBy: the hourly check
+  field: {members_can_create_teams: false}
+  where: Member privileges
+- what: Who may delete an issue
+  want: owners only
+  seenBy: the hourly check
+  field: {members_can_delete_issues: false}
+  where: Member privileges
+- what: First branch of a new repository
+  want: main
+  seenBy: the hourly check
+  field: {default_repository_branch: main}
+  where: Repository, General
+- what: Installed Apps, and what they may do
+  want: as in apps.yaml
+  seenBy: the hourly check
+  look: apps
+  where: GitHub Apps
+- what: Approved personal access tokens, and requests
+  want: none
+  seenBy: the hourly check
+  look: tokens
+  where: Personal access tokens
+- what: Who sees each image
+  want: everybody
+  seenBy: the hourly check
+  look: images
+  where: the page of the package, Package settings
+- what: Personal access tokens
+  want: none
+  seenBy: Security, monthly
+- what: Who may ask for an App or install one
+  want: owners only
+  seenBy: Security, monthly
+- what: Which workflow each App trusts, and its keys
+  want: as in apps.yaml, and no key for org-admin, org-settings and porthos
+  seenBy: Security, monthly
+- what: Everybody's right on a board
+  want: none
+  seenBy: Security, monthly
+- what: Who may change who sees a board
+  want: owners only
+  seenBy: Security, monthly
+- what: Which kinds of packages members may publish
+  want: public containers
+  seenBy: Security, monthly
+- what: Malware alerts
+  want: "on"
+  seenBy: Security, monthly
+- what: Rules that close alerts by themselves
+  want: GitHub's own
+  seenBy: Security, monthly
