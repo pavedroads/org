@@ -1,7 +1,7 @@
 // Which rule goes on which repository. The rules themselves are the files in settings/rules, in the form in which GitHub takes them.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isList, lineOf, readYaml, type Problem, type Repository } from './files.ts'
+import { isList, lineOf, namesIn, readYaml, textOf, type Problem, type Repository } from './files.ts'
 
 export type Rule = {
   name: string
@@ -19,8 +19,9 @@ const WHERE = `${FOLDER}/where.yaml`
 /** Lines of where.yaml without a file of their own: the check inside `main`, and the list in actions.yaml of what may start a workflow. */
 const OTHERS = ['approval', 'starts']
 
-export function readRules(folder: string, repositories: Iterable<string>): { rules: Rules, problems: Problem[] } {
-  const known = new Set(repositories), problems: Problem[] = []
+export function readRules(folder: string, repositories: Iterable<Repository>): { rules: Rules, problems: Problem[] } {
+  // One with a mistake in its line stands there too, and readOrg has said what is wrong with it.
+  const ours = [...repositories], names = namesIn(textOf(folder, 'repositories.yaml')), known = new Set([...ours.map(one => one.name), ...names ?? []]), problems: Problem[] = []
   const files = new Map<string, Rule>()
   for (const file of readdirSync(join(folder, FOLDER)).filter(name => name.endsWith('.json')).sort()) {
     const name = file.replace(/\.json$/, ''), rule = JSON.parse(readFileSync(join(folder, FOLDER, file), 'utf8')) as Rule
@@ -33,20 +34,22 @@ export function readRules(folder: string, repositories: Iterable<string>): { rul
   for (const [name, places] of Object.entries(isList(value) ? value : {})) {
     const no = (said: string) => void problems.push({ file: WHERE, line: lineOf(text, name), text: said, stops: true })
     const list = isList(places) && Object.keys(places).join() === 'everywhereBut' ? places.everywhereBut : places
+    const older = Array.isArray(list) ? ours.filter(one => one.was && list.includes(one.was)) : []
     if (!files.has(name) && !OTHERS.includes(name)) no(`There is no rule ${name}.`)
+    else if (older.length) for (const one of older) no(`${one.was} is called ${one.name} from now on, so write the new name into the line ${name} too.`)
     else if (places === 'everywhere' || places === 'nowhere') where.set(name, places)
-    else if (Array.isArray(list) && list.every(one => known.has(one))) where.set(name, places as Places)
+    else if (Array.isArray(list) && (!names || list.every(one => known.has(one)))) where.set(name, places as Places)
     else no(`${name}: write everywhere, nowhere, a list, or {everywhereBut: [a list]}. The names have to stand in repositories.yaml.`)
   }
   for (const name of [...files.keys(), ...OTHERS]) if (!where.has(name) && !problems.length) problems.push({ file: WHERE, line: 1, stops: true, text: `The line for ${name} is missing.` })
   return { rules: { files, where }, problems }
 }
 
-/** Does this line of where.yaml reach the repository? */
-export function stands({ where }: Rules, name: string, repository: string): boolean {
-  const places = where.get(name)
-  if (Array.isArray(places)) return places.includes(repository)
-  return typeof places === 'object' ? !places.everywhereBut.includes(repository) : places === 'everywhere'
+/** Does this line of where.yaml reach the repository? A list from before its new name still says the old one. */
+export function stands({ where }: Rules, name: string, repository: Repository): boolean {
+  const places = where.get(name), isIn = (list: string[]) => list.some(one => one === repository.name || one === repository.was)
+  if (Array.isArray(places)) return isIn(places)
+  return typeof places === 'object' ? !isIn(places.everywhereBut) : places === 'everywhere'
 }
 
 /** Our list of what may start a workflow, in the form in which GitHub takes it. */
@@ -58,8 +61,8 @@ export function rulesFor(repository: Repository, rules: Rules): Rule[] {
   if (repository.private || repository.retired) return []
   const wiki = repository.name.startsWith('team-')
   return [...rules.files]
-    .filter(([name]) => stands(rules, name, repository.name) && name !== (wiki ? 'main' : 'wiki'))
-    .map(([, rule]) => stands(rules, 'approval', repository.name) ? rule : withoutApproval(rule))
+    .filter(([name]) => stands(rules, name, repository) && name !== (wiki ? 'main' : 'wiki'))
+    .map(([, rule]) => stands(rules, 'approval', repository) ? rule : withoutApproval(rule))
 }
 
 /** Until the approval machine answers, `main` asks for a pull request only. Otherwise nobody could merge anything. */

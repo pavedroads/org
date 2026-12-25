@@ -19,7 +19,7 @@
 
 **Who sees an image is tried,** by fetching it without a sign-in, because GitHub gives no App a list. The names come from `deployments`, `images` and `clusters`.
 
-**TypeScript on Node 26 with one package,** a YAML reader, copied into `org` with its checksum. Nothing is installed while a program holds a right.
+**TypeScript on Node 26 with one package,** a YAML reader, copied into `org` with its checksum. Nothing is installed while a program holds a right. For the same reason the words of `specs` lie here as a copy to the letter, and a test compares it with the package of the commit that `package.json` names.
 
 **Every run compares everything.** A merge, Pave's hourly call and GitHub's timer start the same comparison with `main`. Whoever has Write can send such a call (tried). So what comes along counts only from the App `pave`: go on with these names, invite again. A commit that went around `pave-approval` is left out, and ends the run as failed.
 
@@ -32,6 +32,8 @@ a-second-account: {number: 87654321, person: a-real-account}
 an-auditor: {reason: yearly audit, until: 2027-01-20}         # guests.yaml
 github: {platform: a-real-account, security: no second person}  # strong-accounts.yaml, no separate account yet
 ```
+
+**The line of an app ties two names together,** `app-api-refunds: {team: checkout, was: refunds}`, and this list is the only place that does. The new name comes first in a run, and everything else is compared as if it were there already: so one change can bring a new name, a new team and a new person. Looked at: GitHub's own number of the repository in each line. It would prove that two names are one repository, but nobody can read it, and a new app has none before the merge.
 
 The number of a board stands in the description of its GitHub team, because `org-admin` may not write files.
 
@@ -61,6 +63,7 @@ The number of a board stands in the description of its GitHub team, because `org
 
 - An App without a key, started by the timer. A merge and a call were seen on 25 December.
 - An invitation by an account's number, and `sign-in` for somebody who is no member yet.
+- A new name for a real repository, given by our App. What GitHub takes along stands on [our page](../../../docs/a-repository-gets-a-new-name.md), from its own pages.
 - Filling a board from the nightly copy. Our App copies the template and shares the copy, but only an owner can make it public (tried).
 - First files from Pave, rules and team within a minute.
 - On Free GitHub took the settings for unchangeable versions and for no machine of ours. Nobody has tried yet to change a version, or to bring such a machine.

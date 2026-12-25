@@ -19,7 +19,7 @@ import { parseArgs } from 'node:util'
 import { boardOf, compare, forProduct, type Change, type Compared, type Note, type Wanted } from './compare.ts'
 import { carryOut, PEOPLE_MAY, type Failed } from './change.ts'
 import { isFirstToday, writeCopy } from './copy.ts'
-import { isList, lineOf, namesOnGitHub, readOrg, readYaml, title, type Org, type Problem } from './files.ts'
+import { isList, lineOf, namesOnGitHub, readOrg, readYaml, repositoryCalled, title, type Org, type Problem } from './files.ts'
 import { GitHub } from './github.ts'
 import { readRules, rulesFor, stands, STARTS, type Rules } from './rules.ts'
 import { look, type Seen } from './seen.ts'
@@ -53,17 +53,17 @@ const NAMELESS = 'a-team-without-a-file'     // stands above the start of the pr
 const LOST: Note = { to: 'security', stops: true, say: 'Nothing is left of what the last run saw. So this one took nothing from anybody, made no repository, and put no issue on a board that came since then. The next one does all of it again, except those issues.' }
 
 export async function people(options: Options): Promise<Result> {
-  const { folder, tell = console.log, open = false, today = new Date().toISOString().slice(0, 10) } = options
+  const { folder, tell = console.log, open = false, today = new Date().toISOString().slice(0, 10), wait = seconds => new Promise(done => setTimeout(done, seconds * 1000)) } = options
   const { org, rules, starts, fields, board, problems } = readAll(folder, today)
   for (const problem of problems) tell(`${problem.stops ? 'Mistake' : 'Note'} in ${problem.file}, line ${problem.line}: ${problem.text}`)
   if (!org.accounts.size || !org.teams.size) throw new Error('There is no account or no team left in the files. That can not be meant, so nothing happens.')
 
-  const github = new GitHub({ token: options.token ?? '', may: options.write ? PEOPLE_MAY : [], listed: namesOnGitHub(org), ...(options.fetch ? { fetch: options.fetch } : {}), ...(options.wait ? { wait: options.wait } : {}) })
+  const github = new GitHub({ token: options.token ?? '', may: options.write ? PEOPLE_MAY : [], listed: namesOnGitHub(org), ...(options.fetch ? { fetch: options.fetch } : {}), wait })
   const lookNow = (known: string[], since?: string) => look(github, org, Object.keys(fields), board.template, { known, since })
   const wanted = (seen: Seen): Wanted => ({
     org, seen, today, fields, board,
     rulesOf: name => rulesFor(org.repositories.get(name)!, rules).map(rule => rule.name),
-    startsIn: name => !org.repositories.get(name)!.private && stands(rules, STARTS, name),
+    startsIn: name => { const line = org.repositories.get(name)!; return !line.private && stands(rules, STARTS, line) },
     ...(options.yes?.goOn ? { goOn: options.yes.goOn } : {}), ...(options.yes?.again ? { again: options.yes.again } : {}),
     // The first run only adds. And a mistake in a list never costs anybody their access. (A team file with a mistake holds up its own team only.)
     ...(options.keepMembers ? { keepMembers: true } : {}),
@@ -74,7 +74,7 @@ export async function people(options: Options): Promise<Result> {
   const compareNow = (seen: Seen): Compared => { const all = compare(wanted(seen)); return { changes: asked(all.changes), held: asked(all.held), notes: options.lost ? [...all.notes, LOST] : all.notes } }
 
   // Without a last look nobody knows whether a missing repository is new or gone. Then we take it for gone, because an empty one in its place would hide a loss.
-  const { before } = options, known = before?.known ?? before?.repositories.map(one => one.name) ?? (options.lost ? [...org.repositories.keys()] : [])
+  const { before } = options, known = before?.known ?? before?.repositories.map(one => one.name) ?? (options.lost ? [...org.repositories.values()].map(one => one.was ?? one.name) : [])
   const since = before?.cards ?? before?.at
   let seen = options.seen ?? await lookNow(known, since)
   let compared = compareNow(seen)
@@ -85,14 +85,20 @@ export async function people(options: Options): Promise<Result> {
     failed = await carryOut(compared.changes, {
       github, org, seen, starts, template: board.template, purposes: new Map([...org.teams.values()].map(team => [team.name, team.purpose])),
       rules: new Map([...rules.files.keys()].map(name => [name, repository => rulesFor(org.repositories.get(repository)!, rules).find(rule => rule.name === name)!])),
-      ...(options.wait ? { wait: options.wait } : {})
+      wait
     }, tell)
     for (const { change, why } of failed) { tell(`NOT done: ${change.say}. ${open || !change.hidden ? why : ''}`); details.push(`Not done: ${change.hidden ?? change.say}: ${why}`) }
     if (compared.changes.some(change => !change.every)) {
-      // The next run goes on from the first look, so that nothing gets lost in between.
-      seen = { ...await lookNow(seen.known ?? []), at: seen.at }
-      const again = compareNow(seen)
-      left = again.changes.filter(change => !change.every && !failed.some(one => one.change.about === change.about))
+      let again = compared
+      // GitHub sometimes needs a moment until it shows what it said yes to: a new name in the list of all repositories, for one.
+      for (let turn = 0; turn < 3; turn++) {
+        if (turn) await wait(5)
+        // The next run goes on from the first look, so that nothing gets lost in between.
+        seen = { ...await lookNow(seen.known ?? []), at: seen.at }
+        again = compareNow(seen)
+        left = again.changes.filter(change => !change.every && !failed.some(one => one.change.about === change.about))
+        if (!left.length) break
+      }
       if (left.length) tell('GitHub said yes to these, and they are not so:'), left.forEach(change => tell(`  ${change.say}`))
       else if (!failed.length) tell('Looked again: GitHub is as the files say.')
       compared = { ...again, held: compared.held }
@@ -118,7 +124,7 @@ function report({ changes, held, notes }: Compared, tell: (line: string) => void
 /** Everything that people.yml needs from the files. */
 export function readAll(folder: string, today: string): { org: Org, rules: Rules, starts: string[], fields: Record<string, unknown>, board: Wanted['board'], problems: Problem[] } {
   const { org, problems } = readOrg(folder, today)
-  const read = readRules(folder, org.repositories.keys())
+  const read = readRules(folder, org.repositories.values())
   problems.push(...read.problems)
   const list = (file: string): Record<string, unknown> => {
     const { value, problem } = readYaml(file, readFileSync(join(folder, file), 'utf8'))
@@ -175,7 +181,7 @@ export function forEverybody(seen: Seen, folder: string): Seen {
   const teams = seen.teams.map(team => isOurs(team) ? { ...team, people: team.people.map(person), waiting: known(team.waiting) } : { slug: NAMELESS, node: '', description: '', people: [], waiting: [] })
   const shown = new Set([board.template, ...teams.map(team => boardOf(team.description))]), slugs = new Set(teams.map(team => team.slug))
   // One that has ended and is gone was told in this run. That is enough.
-  const there = new Set(seen.repositories.map(one => one.name)), remembered = seen.known?.filter(name => there.has(name) || !org.repositories.get(name)?.retired)
+  const there = new Set(seen.repositories.map(one => one.name)), remembered = seen.known?.filter(name => there.has(name) || !repositoryCalled(org, name)?.retired)
   return {
     ...seen, ...(remembered ? { known: remembered } : {}),
     owners: seen.owners.map(number => ours.has(number) ? number : 0), members: seen.members.map(person),

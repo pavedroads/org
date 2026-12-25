@@ -102,7 +102,7 @@ export function readSettings(folder: string, repositories: Iterable<Repository>,
   const repository = read('repository.yaml')
   check(repository.value, words.settings.repository!, [], repository.no)
 
-  const { rules, problems: more } = readRules(folder, [...repositories].map(one => one.name))
+  const { rules, problems: more } = readRules(folder, repositories)
   problems.push(...more)
   for (const [name, rule] of rules.files) for (const { type, parameters } of rule.rules) {
     const file = `settings/rules/${name}.json`, no = (said: string): void => void problems.push({ file, line: 1, stops: true, text: said })

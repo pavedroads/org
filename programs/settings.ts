@@ -11,7 +11,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { ORGANISATION, readOrg, type Org, type Problem, type Repository } from './files.ts'
+import { namesOnGitHub, ORGANISATION, readOrg, type Org, type Problem, type Repository } from './files.ts'
 import { GitHub } from './github.ts'
 import { writeNews } from './news.ts'
 import { rulesFor, stands, STARTS, startsPolicy, type Rule } from './rules.ts'
@@ -72,12 +72,12 @@ export async function settings(options: Options): Promise<Result> {
   if (problems.some(problem => problem.stops)) { tell('Nothing was looked at or changed, because a file has a mistake.'); return { good: false, details: [], problems } }
 
   const fetch = options.fetch ?? globalThis.fetch
-  const github = new GitHub({ token: options.token ?? '', may: options.write ? SETTINGS_MAY : [], listed: org.repositories.keys(), fetch, wait })
+  const github = new GitHub({ token: options.token ?? '', may: options.write ? SETTINGS_MAY : [], listed: namesOnGitHub(org), fetch, wait })
   const compareNow = async (ask = github, repositories = org, wanted = read.settings) => (await compare(ask, repositories, wanted, fetch)).filter(one => !options.only || options.only.includes(one.about) || options.only.includes(one.about.split(' ')[0]!))
   const list = (title: string, differences: Difference[]) => { if (open) { tell(title); for (const one of differences) tell(`  ${one.say}`) } }
 
   const once = remembering(github), first = await compareNow(once), mine = first.filter(one => one.fix), theirs = first.filter(one => !one.fix)
-  const came = options.before && mine.length ? await cameWithMerge(options.before, mine, (repositories, wanted) => compareNow(once, repositories, wanted)) : []
+  const came = options.before && mine.length ? await cameWithMerge(options.before, org, mine, (repositories, wanted) => compareNow(once, repositories, wanted)) : []
   const details = first.filter(one => !came.includes(one)).map(one => one.say)
   if (!first.length) { tell('GitHub is as the files say.'); return { good: true, details, problems } }
   if (mine.length) { tell(`${mine.length} ${mine.length === 1 ? 'setting differs' : 'settings differ'} from the files.`); list(options.write ? 'Put right now:' : 'Would put right:', mine) }
@@ -99,10 +99,15 @@ export async function settings(options: Options): Promise<Result> {
 }
 
 /** What GitHub lacks only because this merge has just brought it. A place where GitHub was not as the files before the merge said is somebody's hand, and Security hears of all of it. */
-async function cameWithMerge(before: string, mine: Difference[], compare: (org: Org, wanted: Settings) => Promise<Difference[]>): Promise<Difference[]> {
+async function cameWithMerge(before: string, now: Org, mine: Difference[], compare: (org: Org, wanted: Settings) => Promise<Difference[]>): Promise<Difference[]> {
   if (!existsSync(join(before, 'settings'))) return []
   const { org, problems } = readOrg(before), then = readSettings(before, org.repositories.values())
   if ([...problems, ...then.problems].some(problem => problem.stops)) return []
+  // One that gets a new name with this merge is the same repository in the files from before.
+  for (const { name, was } of now.repositories.values()) {
+    const line = was && org.repositories.get(was)
+    if (line) org.repositories.delete(was), org.repositories.set(name, { ...line, name, was })
+  }
   const hands = new Set((await compare(org, then.settings)).map(one => one.about))
   return mine.filter(one => !hands.has(one.about))
 }
@@ -113,6 +118,9 @@ function remembering(github: GitHub): GitHub {
   return Object.assign(Object.create(github) as GitHub, { get: (path: string) => once(path, () => github.get(path)), all: (path: string, field?: string) => once(`${path} ${field ?? ''}`, () => github.all(path, field)), send: (...what: Parameters<GitHub['send']>) => github.send(...what) })
 }
 
+/** One of our repositories, and the name that it has on GitHub at this moment. */
+type Place = Repository & { at: string }
+
 async function compare(github: GitHub, org: Org, wanted: Settings, fetch: typeof globalThis.fetch): Promise<Difference[]> {
   const found: Difference[] = []
   const organisation = await github.get<Fields>(O) ?? {}
@@ -121,13 +129,16 @@ async function compare(github: GitHub, org: Org, wanted: Settings, fetch: typeof
     const wrong = Object.keys(want).filter(field => !same(want[field], now[field]))
     if (wrong.length) found.push({ about: name, say: `${name}: ${wrong.map(field => `${field} is ${show(now[field])}, and should be ${show(want[field])}`).join('; ')}`, fix: () => github.send(method, path, name === 'organization' ? Object.fromEntries(wrong.map(field => [field, want[field]])) : want) })
   }
-  // A line can be there before its repository: people.yml makes it. The Free plan takes no rules for a private one.
+  // A line can be there before its repository, or before its new name: people.yml makes both. The Free plan takes no rules for a private one.
   const there = new Set((await github.all<{ name: string }>(`${O}/repos?type=all`)).map(one => one.name))
-  const open = [...org.repositories.values()].filter(one => there.has(one.name) && !one.private && !one.retired)
+  const open = [...org.repositories.values()].filter(one => !one.private && !one.retired).flatMap((line): Place[] => {
+    const at = [line.name, line.was].find(name => name && there.has(name))
+    return at ? [{ ...line, at }] : []
+  })
   found.push(...await security(github, open, wanted))
   found.push(...(await Promise.all(open.map(async repository => [
-    ...await rules(github, repository.name, rulesFor(repository, wanted.rules)),
-    ...(stands(wanted.rules, STARTS, repository.name) ? await starts(github, repository.name, wanted.starts) : [])
+    ...await rules(github, repository, rulesFor(repository, wanted.rules)),
+    ...(stands(wanted.rules, STARTS, repository) ? await starts(github, repository, wanted.starts) : [])
   ]))).flat())
   for (const { what, want, field, look, where } of wanted.buttons) {
     const click = (more: string) => found.push({ about: 'buttons', say: `${what}: ${more}, and should be ${want}. Only an owner can change that: ${where}.` })
@@ -142,7 +153,7 @@ async function compare(github: GitHub, org: Org, wanted: Settings, fetch: typeof
   return found
 }
 
-async function security(github: GitHub, repositories: Repository[], { configurations, defaults }: Settings): Promise<Difference[]> {
+async function security(github: GitHub, repositories: Place[], { configurations, defaults }: Settings): Promise<Difference[]> {
   const found: Difference[] = [], there = await github.all<Fields>(SECURITY), standard = await github.get<{ default_for_new_repos: string, configuration: Fields }[]>(`${SECURITY}/defaults`) ?? []
   for (const want of configurations) {
     const now = there.find(one => one.name === want.name)
@@ -152,18 +163,18 @@ async function security(github: GitHub, repositories: Repository[], { configurat
     const forNew = defaults[String(want.name)]?.default_for_new_repos, is = standard.find(one => one.configuration.name === want.name)?.default_for_new_repos ?? 'none'
     if (forNew && forNew !== is) found.push({ about: 'security', say: `${want.name} is for ${is} new repositories, and should be for ${forNew}`, fix: () => github.send('PUT', `${SECURITY}/${now.id}/defaults`, { default_for_new_repos: forNew }) })
     if (forNew !== 'public') continue
-    const each = await Promise.all(repositories.map(async ({ name }) => ({ name, has: await github.get<{ status: string, configuration?: Fields }>(`/repos/${ORGANISATION}/${name}/code-security-configuration`) })))
-    for (const { name, has } of each) {
+    const each = await Promise.all(repositories.map(async ({ name, at }) => ({ name, at, has: await github.get<{ status: string, configuration?: Fields }>(`/repos/${ORGANISATION}/${at}/code-security-configuration`) })))
+    for (const { name, at, has } of each) {
       const its = String(has?.configuration?.name ?? 'none'), status = has?.status ?? 'none'
       if (its === want.name && ['enforced', 'attached'].includes(status)) continue
-      found.push({ about: `security ${name}`, say: `${name} has the security configuration ${its} (${status}), and should have ${want.name}`, fix: async () => github.send('POST', `${SECURITY}/${now.id}/attach`, { scope: 'selected', selected_repository_ids: [(await github.get(`/repos/${ORGANISATION}/${name}`)).id] }) })
+      found.push({ about: `security ${name}`, say: `${name} has the security configuration ${its} (${status}), and should have ${want.name}`, fix: async () => github.send('POST', `${SECURITY}/${now.id}/attach`, { scope: 'selected', selected_repository_ids: [(await github.get(`/repos/${ORGANISATION}/${at}`)).id] }) })
     }
   }
   return found
 }
 
-async function rules(github: GitHub, name: string, wanted: Rule[]): Promise<Difference[]> {
-  const path = `/repos/${ORGANISATION}/${name}/rulesets`, found: Difference[] = [], there = await github.all<{ id: number, name: string }>(path)
+async function rules(github: GitHub, { name, at }: Place, wanted: Rule[]): Promise<Difference[]> {
+  const path = `/repos/${ORGANISATION}/${at}/rulesets`, found: Difference[] = [], there = await github.all<{ id: number, name: string }>(path)
   for (const want of wanted) {
     const it = there.find(one => one.name === want.name)
     if (!it) { found.push({ about: `rules ${name}`, say: `${name} has no rule ${want.name}`, fix: () => github.send('POST', path, want) }); continue }
@@ -203,8 +214,8 @@ const isNothing = (field: string, value: unknown): boolean =>
   || (field === 'allowed_merge_methods' && same(value, ['merge', 'rebase', 'squash']))
   || (typeof value === 'object' && Object.values(value!).every(one => isNothing('', one)))
 
-async function starts(github: GitHub, name: string, events: string[]): Promise<Difference[]> {
-  const path = `/repos/${ORGANISATION}/${name}/actions/policies`, want = startsPolicy(events)
+async function starts(github: GitHub, { name, at }: Place, events: string[]): Promise<Difference[]> {
+  const path = `/repos/${ORGANISATION}/${at}/actions/policies`, want = startsPolicy(events)
   const it = (await github.all<{ id: number, name: string }>(path, 'policies')).find(one => one.name === STARTS)
   if (!it) return [{ about: `starts ${name}`, say: `${name} has no list of what may start a workflow`, fix: () => github.send('POST', path, want) }]
   const now = await github.get(`${path}/${it.id}`), list = now?.rules?.find((rule: { type: string }) => rule.type === 'restrict_action_events')?.parameters?.allowed_events

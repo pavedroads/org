@@ -17,7 +17,7 @@ test('a reader with one changed letter never starts', () => {
 })
 
 test('a program fetches nothing from elsewhere: it imports only Node and files of its own', () => {
-  const files = readdirSync(PROGRAMS, { recursive: true }).map(String).filter(name => /\.(ts|mjs)$/.test(name))
+  const files = readdirSync(PROGRAMS, { recursive: true }).map(String).filter(name => /\.(ts|js|mjs)$/.test(name))
   for (const file of files) for (const [, from] of readFileSync(join(PROGRAMS, file), 'utf8').matchAll(/^(?:import|export)\b[^'"\n]*?\bfrom ['"]([^'"]+)['"]/gm)) assert.match(from!, /^(node:|\.\.?\/)/, `${file} takes ${from}`)
 })
 

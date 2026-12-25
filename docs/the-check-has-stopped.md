@@ -11,7 +11,9 @@
 
 **"An owner of the organisation has no line in strong-accounts.yaml"**. Ask the two owners at once, by telephone. If neither knows about it, one of them takes the right away, and Security looks at GitHub's own log.
 
-**"The board of … is gone"**, or "refunds was on GitHub, and is not there any more": [A board or a repository is gone](a-board-or-a-repository-is-gone.md).
+**"The board of … is gone"**, or "app-api-refunds was on GitHub, and is not there any more": [A board or a repository is gone](a-board-or-a-repository-is-gone.md).
+
+**"Nothing changes until somebody has looked"**. Two repositories have the names of one app, or a new name could not be given: [A repository gets a new name](a-repository-gets-a-new-name.md#a-run-is-red).
 
 **"The last step is left for 1 account that has no line here any more"**: [Somebody leaves](somebody-leaves.md), its end. The rights of this account in our teams have ended already.
 

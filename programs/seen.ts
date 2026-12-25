@@ -73,7 +73,7 @@ export async function look(github: GitHub, org: Org, fields: string[], columnsOf
     repositories,
     others: all.filter(one => !called.has(one.name)).map(one => ({ name: one.name, private: one.private })),
     boards: await lookAtBoards(github, columnsOf),
-    issues: since ? await newIssues(github, org, since) : []
+    issues: since ? await newIssues(github, org, new Set(ours.map(one => one.name)), since) : []
   }
 }
 
@@ -142,10 +142,10 @@ async function lookAtBoards(github: GitHub, columnsOf: number): Promise<SeenBoar
   }
 }
 
-/** Issues that one of us or one of our Apps opened since then. */
-async function newIssues(github: GitHub, org: Org, since: string): Promise<SeenIssue[]> {
+/** Issues that one of us or one of our Apps opened since then. A repository that gets its new name in this run still has the old one. */
+async function newIssues(github: GitHub, org: Org, there: Set<string>, since: string): Promise<SeenIssue[]> {
   const open = [...org.repositories.values()].filter(one => !one.private && !one.retired)
-  return (await Promise.all(open.map(one => openIssues(github, org, one.name, since)))).flat()
+  return (await Promise.all(open.map(({ name, was }) => openIssues(github, org, was && !there.has(name) ? was : name, since)))).flat()
 }
 
 /** The open issues that belong on a board: ours, and never an alarm, because boards are public. A stranger's comes there by hand. */
