@@ -7,6 +7,8 @@ You need: the name of their account on GitHub, and a yes from an approver of the
    - in `accounts.yaml`: `their-name: 12345678`
    - in `teams/TEAM.yaml`, under `members`: `their-name: engineer`
 
+   Is the team invented (`invented: true`)? Then its people are invented too, and a real person plays one of them. All five teams are like that today. Write it beside the invented name: `chloe-dubois: {role: engineer, playedBy: their-name}`. Without `playedBy` you only make one more invented person.
+
    The roles are `engineer`, `approver`, `product`, `platform` and `security`. Whoever has the role `product` writes on the board and in the wiki, not in the code.
 3. **Read what stands below the pull request.** It has to be two things: the invitation, and the team.
 4. **After the merge** GitHub writes to them within a minute. A minute after their yes they can work.

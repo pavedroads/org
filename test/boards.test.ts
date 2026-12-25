@@ -62,6 +62,7 @@ test('Ines asks Checkout', async () => {
   const asked = hub.issue('team-checkout', 'ines-carvalho', { title: 'Can a café pay back in cash?', created_at: LATER })
   const after = await run(hub, folderWith(), { before: before.seen })
   assert.deepEqual(boardOf(hub, 'Checkout').cards, [asked.node_id])
+  assert.ok(after.good, after.said.join('\n'))
   // The team takes the card away, and it stays away.
   boardOf(hub, 'Checkout').cards.length = 0
   await run(hub, folderWith(), { before: { ...after.seen, at: '2099-01-02T00:00:00.000Z' } })

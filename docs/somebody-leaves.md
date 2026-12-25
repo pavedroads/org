@@ -1,6 +1,6 @@
 # Somebody leaves
 
-Access ends with the merge, before anything else happens.
+Their right to write ends within a minute of the merge, before anybody new gets in.
 
 **They move to another team.** Take their line out of one team file and write it into the other, in one pull request. An approver of each team agrees.
 
@@ -11,6 +11,8 @@ Access ends with the merge, before anything else happens.
 1. their line in the team file
 2. their line in `accounts.yaml`
 3. their name in `rota.yaml`, if they are on call. Write somebody else there
+
+Then an owner takes them out of the organisation by hand: on GitHub, People, their name, "Remove from organization". The program does everything else, and names in every run who has no line any more. (It could do this too. `--keep-members` in `package.json` holds it back until an owner says yes.)
 
 Do they have one of the two strong accounts of a door? Then `strong-accounts.yaml` needs another name first, and the check says so.
 

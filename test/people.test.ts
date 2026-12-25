@@ -22,6 +22,15 @@ test('the first run only adds, and the next one finds nothing to change', async 
   assert.ok(second.said.some(line => line.startsWith('Nothing to change')))
 })
 
+test('what happens between the two looks of a run is not lost for the next one', async () => {
+  const hub = github(), changes: string[] = []
+  const { seen } = await run(hub, folderWith(), { fetch: async (input, init) => {
+    if (init?.method === 'PUT') { changes.push(new Date().toISOString()); if (changes.length === 1) await new Promise(done => setTimeout(done, 5)) }
+    return hub.fetch(input, init)
+  } })
+  assert.ok(seen.at <= changes[0]!, 'the next run goes on from before the first change')
+})
+
 test('without --write nothing is changed, and every line says what would be', async () => {
   const hub = github(), look = await run(hub, folderWith(), { write: false })
   assert.deepEqual(hub.done, [])
@@ -110,6 +119,14 @@ test('whoever loses the number leaves the organisation', async () => {
   const { hub, before } = await settled()
   await run(hub, folderWith({ ...teamFile('checkout', '  owen-price: engineer\n', ''), 'accounts.yaml': FILES['accounts.yaml']!.replace('owen-price: 14\n', '') }), { before: before.seen })
   assert.ok(!hub.members.has(14))
+})
+
+test('with --keep-members nobody is put out of the organisation, and every right still ends', async () => {
+  const { hub, before } = await settled(), files = { ...teamFile('checkout', '  owen-price: engineer\n', ''), 'accounts.yaml': FILES['accounts.yaml']!.replace('owen-price: 14\n', '') }
+  const after = await run(hub, folderWith(files), { before: before.seen, keepMembers: true })
+  assert.ok(!inTeam(hub, 'checkout').includes('owen-price'))
+  assert.ok(hub.members.has(14))
+  assert.deepEqual(after.held.map(change => change.do.kind), ['put person out'])
 })
 
 test('Three at once', async () => {
@@ -235,9 +252,9 @@ test('below a pull request stands what it would change, and a merge does exactly
   const { hub, before } = await settled()
   const kept = withoutStrangers(before.seen, readOrg(folderWith()).org)
   const folder = folderWith({ ...teamFile('checkout', '  leila-haddad: engineer\n', ''), ...teamFile('settlement', 'members:\n', 'members:\n  leila-haddad: engineer\n') })
-  const text = await plan(folder, kept, false), lines = text.split('\n').filter(line => line.startsWith('  ')).map(line => line.trim())
+  const text = await plan(folder, kept), lines = text.split('\n').filter(line => line.startsWith('  ')).map(line => line.trim())
   assert.deepEqual(lines, ['leila-haddad leaves checkout', 'leila-haddad joins settlement'])
   const merged = await run(hub, folder, { before: before.seen })
   assert.deepEqual(merged.said.filter(line => line.startsWith('  done: ') && !line.includes('Share board')).map(line => line.slice(8)), lines)
-  assert.match(await plan(folder, undefined, false), /no run has looked at GitHub/)
+  assert.match(await plan(folder, undefined), /no run has looked at GitHub/)
 })

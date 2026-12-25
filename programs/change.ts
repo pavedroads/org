@@ -1,9 +1,9 @@
 // Does one change after the other on GitHub. When one fails, the later ones about the same thing wait for the next run.
-import { ORGANISATION } from './files.ts'
+import { ORGANISATION, type Org } from './files.ts'
 import { GitHub } from './github.ts'
-import { withBoard, type Change, type Doing } from './compare.ts'
+import { boardOf, withBoard, type Change, type Doing } from './compare.ts'
 import type { Rule } from './rules.ts'
-import { isEmpty, purposeOf, type Seen } from './seen.ts'
+import { isEmpty, openIssues, purposeOf, type Seen } from './seen.ts'
 
 const O = `/orgs/${ORGANISATION}`
 
@@ -29,6 +29,7 @@ export const PEOPLE_MAY = [
 
 export type Tools = {
   github: GitHub
+  org: Org
   seen: Seen
   rules: Map<string, (repository: string) => Rule>
   purposes: Map<string, string>
@@ -101,7 +102,11 @@ async function doIt(it: Doing, tools: Tools): Promise<void> {
     case 'make board': return makeBoard(it, tools, boardNode)
     case 'share board': return share(github, boardNode(it.board), it.teams, seen)
     case 'change board': return changeBoard(github, boardNode(it.board), it.fields)
-    case 'add card': return void await github.graph('mutation AddCard($board: ID!, $issue: ID!) { addProjectV2ItemById(input: {projectId: $board, contentId: $issue}) { item { id } } }', { board: boardNode(it.board), issue: it.issue })
+    case 'add card': return addCard(github, boardNode(it.board), it.issue)
+    case 'move cards': {
+      const board = boardNode(boardOf(seen.teams.find(one => one.slug === it.team)?.description ?? ''))
+      for (const issue of await openIssues(github, tools.org, it.repository)) await addCard(github, board, issue.node)
+    }
   }
 }
 
@@ -126,6 +131,10 @@ async function share(github: GitHub, board: string, teams: string[], seen: Seen)
     return { teamId: team.node, role: 'WRITER' }
   })
   await github.graph('mutation ShareBoard($board: ID!, $collaborators: [ProjectV2Collaborator!]!) { updateProjectV2Collaborators(input: {projectId: $board, collaborators: $collaborators}) { collaborators(first: 1) { totalCount } } }', { board, collaborators })
+}
+
+async function addCard(github: GitHub, board: string, issue: string): Promise<void> {
+  await github.graph('mutation AddCard($board: ID!, $issue: ID!) { addProjectV2ItemById(input: {projectId: $board, contentId: $issue}) { item { id } } }', { board, issue })
 }
 
 async function changeBoard(github: GitHub, board: string, fields: object): Promise<void> {
