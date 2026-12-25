@@ -12,12 +12,14 @@ export const DOORS = ['github', 'approval-machine', 'clusters-machine', 'key-ser
 /** The platform can't do without these, so none of them ends by a line. Without `org` nobody could even take such a line back. */
 const STAYS: readonly string[] = [...tools, ...plain]
 /** Findings that nobody has mended yet. Everything else is public: GitHub takes no rules for a private repository on our plan, and Flux comes without a sign-in. */
-const PRIVATE = 'security-porthos-results'
+const PRIVATE = 'security-scanning-results'
 /** The page of the handbook that says why a name stays used. */
 const TAKEN = 'name-is-taken'
 
+/** The two of our scanner get names that say what they are for. This goes together with their `was`. */
+const SCANNER: Record<string, string> = { 'security-scanning': 'security-porthos', 'security-scanning-results': 'security-porthos-results' }
 /** The name right before this one: one of our own without the team, and for an app what `specs` says. `was` names it for the one run that gives the new name. */
-export const olderName = (name: string): string | undefined => STAYS.includes(name) ? /^(?:platform|security)-(.+)$/.exec(name)?.[1] : namesOf(name)[0] === name ? namesOf(name)[1] : undefined
+export const olderName = (name: string): string | undefined => SCANNER[name] ?? (STAYS.includes(name) ? /^(?:platform|security)-(.+)$/.exec(name)?.[1] : namesOf(name)[0] === name ? namesOf(name)[1] : undefined)
 
 export type Role = typeof ROLES[number]
 export type Member = { name: string, role: Role, away?: string, playedBy?: string }
@@ -299,7 +301,7 @@ export function comparedWithBefore(before: Org, now: Org, text: string): Problem
   const names = namesIn(text)
   if (names) for (const old of before.repositories.values()) {
     const wiki = old.name.startsWith('team-'), line = repositoryCalled(now, old.name), app = appOf(old.name)
-    const isIt = (name: string) => app ? appOf(name) === app : olderName(name) === old.name, other = [...now.repositories.values()].find(one => isIt(one.name))
+    const isIt = (name: string) => olderName(name) === old.name || (app !== undefined && appOf(name) === app), other = [...now.repositories.values()].find(one => isIt(one.name))
     if (!line && other) {
       if (olderName(other.name) === old.name) no(other.name, `${old.name} gets a new name here, so say what it was: ${written({ ...other, was: old.name })}.`)
       else no(other.name, `The repository of an app keeps its type for good, so write ${namesOf(old.name)[0]}, and not ${other.name}.`)
