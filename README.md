@@ -60,7 +60,7 @@ npm run people            # needs an owner of the organisation, signed in with g
 npm run settings          # needs the right admin:org too: gh auth refresh --scopes admin:org
 ```
 
-**Not there yet:** a program that puts a deleted board back, although there is a copy of every night. The new names for the repositories of our six apps, which come when each app calls the newest shared build. The check `approval` in our own repositories, which waits for the first real passkey. And GitHub's own clock comes hours late or not at all, so Pave starts the two programs each hour.
+**Not there yet:** a program that puts a deleted board back, although there is a copy of every night. The check `approval` in our own repositories, which waits for the first real passkey. And GitHub's own clock comes hours late or not at all, so Pave starts the two programs each hour.
 
 To change something by hand, see [The check has stopped](docs/the-check-has-stopped.md#an-owner-by-hand).
 
