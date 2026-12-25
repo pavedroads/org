@@ -51,6 +51,7 @@ When a line says `was`, such as `app-api-refunds: {team: checkout, was: refunds}
 #### Scenario: A list still says the old name
 - **WHEN** refunds gets its new name, and `where.yaml` still says refunds
 - **THEN** the check names that line, and the name to write there
+- **AND** when somebody merges it all the same, every run is red until the list is right, a new app of that time gets every rule, and nobody loses one
 
 ### Requirement: The name from before stays in the line
 

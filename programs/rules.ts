@@ -45,11 +45,11 @@ export function readRules(folder: string, repositories: Iterable<Repository>): {
   return { rules: { files, where }, problems }
 }
 
-/** Does this line of where.yaml reach the repository? A list from before its new name still says the old one. */
+/** Does this line of where.yaml reach the repository? A list from before its new name still says the old one. While a line has a mistake, nobody is free of its rule: else a new app would go without it. */
 export function stands({ where }: Rules, name: string, repository: Repository): boolean {
   const places = where.get(name), isIn = (list: string[]) => list.some(one => one === repository.name || one === repository.was)
   if (Array.isArray(places)) return isIn(places)
-  return typeof places === 'object' ? !isIn(places.everywhereBut) : places === 'everywhere'
+  return typeof places === 'object' ? !isIn(places.everywhereBut) : places !== 'nowhere'
 }
 
 /** Our list of what may start a workflow, in the form in which GitHub takes it. */
