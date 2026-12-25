@@ -210,6 +210,17 @@ export class StandIn {
       } } })
     }
     if (!board) return no('Could not resolve to a node.')
+    if (name === 'BoardCopy') {
+      const from = Number(variables.after ?? 0), cards = board.cards.slice(from, from + 2)
+      return data({ node: {
+        ...board, readme: null, views: { nodes: [{ name: 'Board', layout: 'BOARD_LAYOUT', filter: null }] },
+        fields: { nodes: [{ name: 'Title', dataType: 'TITLE' }, { name: 'Status', dataType: 'SINGLE_SELECT', options: board.columns.map(column => ({ name: column, color: 'GRAY', description: '' })) }] },
+        items: { pageInfo: { hasNextPage: from + 2 < board.cards.length, endCursor: String(from + 2) }, nodes: cards.map((id, n) => ({
+          type: 'ISSUE', isArchived: false, content: { id, number: n + 1, title: `Card ${id}`, repository: { name: 'refunds' } },
+          fieldValues: { nodes: [{}, { value: board.columns[n], field: { name: 'Status' } }, { figure: 3, field: { name: 'Size' } }] }
+        })) }
+      } })
+    }
     if (name === 'CopyBoard') {
       const made = this.board(variables.title, { columns: [...board.columns], creator: 'pavedroads-org-admin' })
       return data({ copyProjectV2: { projectV2: { id: made.id, number: made.number, title: made.title, closed: false, public: false } } })

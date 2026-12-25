@@ -67,7 +67,10 @@ test('a repository without a licence is told to its team', async () => {
   const { hub, before } = await settled()
   hub.repos.get('refunds')!.license = null
   const after = await run(hub, folderWith(), { before: before.seen })
-  assert.ok(after.said.some(line => line.startsWith('To know (checkout): refunds has no licence')))
+  assert.deepEqual(after.said.filter(line => line.includes('licence')).map(line => line.slice(0, 41)), ['To know (checkout): refunds has no licence'.slice(0, 41)])
+  // A picture from before we looked at licences says nothing about them.
+  const older = { ...after.seen, repositories: after.seen.repositories.map(({ licence: _, ...rest }) => rest) } as unknown as typeof after.seen
+  assert.ok(!(await run(hub, folderWith(), { write: false, seen: older })).said.join().includes('licence'))
 })
 
 test('payouts changes team', async () => {
