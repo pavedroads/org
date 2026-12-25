@@ -6,16 +6,15 @@
 #   1. `main`. It stands everywhere.
 #   2. `approval`, the check inside `main`. First in the apps, also in each new one. Then in `deployments`, where Pave merges.
 #      Last in our own tools and lists: there a yes needs a real person with a passkey, so an owner registers the first one before.
-#   3. `versions` last, because from then on only Pave makes one, and nobody gets around that, owners neither.
-#      First in a practice app: does the draft that a build writes, and the version that Pave makes of it, get through?
-#      Then in every app. Not in our seven tools yet, because it would leave nobody who can bring one out:
-#      a person makes the first version of each tool by hand, and Pave has not brought out the next one of any tool so far.
-#      A tool gets the rule when its first version is out and `pave release promote TOOL` has gone through once.
+#   3. `versions` last, because from then on only Pave makes one, and nobody gets around that, owners neither. It stands everywhere but in our seven tools.
+#      There it would leave nobody who can bring one out: a person makes the first version of each tool by hand,
+#      and Pave has not brought out the next one of any tool so far.
+#      A tool leaves the list when its first version is out and `pave release promote TOOL` has gone through once.
 #      That one needs the yes of a real person with a passkey.
 wiki: everywhere
 tags: everywhere
 main: everywhere
 approval: {everywhereBut: [.github, agents, clusters, deployments, golden-paths, guardrails, handbook, images, org, pave, porthos, practice-letters, specs, workflows]}
-versions: [practice-letters]
+versions: {everywhereBut: [agents, clusters, golden-paths, guardrails, pave, porthos, workflows]}
 # What may start a workflow (actions.yaml). GitHub takes that list in each repository only.
 starts: everywhere

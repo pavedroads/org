@@ -148,12 +148,15 @@ test('until the approval machine answers, main asks for a pull request only', as
   assert.deepEqual(hub.repos.get('refunds')!.rulesets.map(one => one.name), ['tags'])
 })
 
-test('an app that nobody has thought of yet asks for approval from its first day', async () => {
+test('an app that nobody has thought of yet has every rule from its first day: a yes before a merge, and only Pave makes a version', async () => {
   const hub = github(), folder = folderWith({ 'repositories.yaml': `${LISTS['repositories.yaml']}brand-new: checkout\n` })
   hub.repo('brand-new')
   await run(hub, folder, { only: ['rules'] })
+  assert.deepEqual(hub.repos.get('brand-new')!.rulesets.map(one => one.name).sort(), ['main', 'tags', 'versions'])
   const checks = rule(hub, 'brand-new', 'main').rules.find((one: { type: string }) => one.type === 'required_status_checks')
   assert.deepEqual(checks?.parameters.required_status_checks, [{ context: 'approval', integration_id: 6385411 }])
+  assert.deepEqual(rule(hub, 'brand-new', 'versions').bypass_actors, [{ actor_type: 'Integration', actor_id: 6385407, bypass_mode: 'always' }])
+  for (const name of ['main', 'tags']) assert.deepEqual(rule(hub, 'brand-new', name).bypass_actors, [], `nobody gets around ${name}`)
 })
 
 test('the settings program can not delete anything, and not change a repository without a line', async () => {
