@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { check } from '../programs/check.ts'
 import { comparedWithBefore, DOORS, readOrg } from '../programs/files.ts'
 import { FILES, folderWith, TODAY, type Files } from './company.ts'
 
@@ -77,6 +78,13 @@ test('a guest who has gone leaves with the number, or GitHub would invite them a
   const before = read({ 'accounts.yaml': accounts, 'guests.yaml': 'an-auditor: {reason: yearly audit, until: 2027-01-20}\n' })
   assert.match(comparedWithBefore(before, read({ 'accounts.yaml': accounts }), '').map(one => one.text).join(), /^an-auditor is no guest any more, and still has a number here/)
   assert.deepEqual(comparedWithBefore(before, read({}), ''), [])
+})
+
+test('the check compares with how it was, and nobody plays a real person', () => {
+  const gone = { 'repositories.yaml': FILES['repositories.yaml']!.replace('refunds: checkout\n', '') }
+  assert.deepEqual(check(folderWith(gone), undefined, TODAY), [])
+  assert.match(check(folderWith(gone), folderWith(), TODAY).map(one => one.text).join(), /^The line of refunds is gone/)
+  only({ 'teams/checkout.yaml': FILES['teams/checkout.yaml']!.replace('leila-haddad: engineer', 'leila-haddad: {role: engineer, playedBy: priya-nair}') }, 'teams/checkout.yaml:11:', /leila-haddad is a real person, so nobody can play them/)
 })
 
 test('every file in teams/ is read, or refused', () => {

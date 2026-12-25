@@ -152,6 +152,26 @@ test('An owner gives a repository another name with a click: nothing takes over 
   assert.ok(after.said.some(line => line.includes('refunds was on GitHub, and is not there any more')))
 })
 
+test('a repository that somebody made read-only with a click is told, and nothing else in it changes', async () => {
+  const { hub, before } = await settled()
+  Object.assign(hub.repos.get('refunds')!, { archived: true, has_wiki: true })
+  const after = await run(hub, folderWith(), { before: before.seen })
+  assert.equal(after.good, false)
+  assert.ok(after.said.some(line => line.includes('refunds is read-only on GitHub, but its line does not say that it ended')))
+  assert.deepEqual(hub.done, [])
+})
+
+test('once a team is in, the rules are left to settings.yml, so that two programs never mend one thing at once', async () => {
+  const { hub, before } = await settled(), refunds = hub.repos.get('refunds')!
+  refunds.rulesets.length = 0
+  refunds.policies.length = 0
+  await run(hub, folderWith(), { before: before.seen })
+  assert.equal(hub.done.length, 0)
+  // Another team gets in only behind the rules.
+  await run(hub, folderWith({ 'repositories.yaml': repositories.replace('refunds: checkout', 'refunds: merchants') }), { before: before.seen })
+  assert.deepEqual(hub.done.filter(line => line.startsWith('POST') || line.startsWith('PUT')), ['POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/actions/policies', 'PUT /orgs/pavedroads/teams/merchants/repos/pavedroads/refunds'])
+})
+
 test('one that has ended and was deleted is told once', async () => {
   const files = { 'repositories.yaml': repositories.replace('refunds: checkout', 'refunds: {team: checkout, retired: 2026-12-25}') }, { hub, before } = await settled(files)
   hub.repos.delete('refunds')

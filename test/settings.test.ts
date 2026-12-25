@@ -124,6 +124,22 @@ test('a rule that no file knows, a strange App, a right too many, a token and a 
   assert.deepEqual(hub.changes, [])
 })
 
+test('an App that is switched off, or that hears of more than we said, is told', async () => {
+  const hub = await settled()
+  hub.apps[0]!.suspended_at = '2026-12-25T00:00:00Z'
+  hub.apps[1]!.events = ['push']
+  const { details } = await run(hub)
+  assert.ok(details.includes('The App pave is switched off'), details.join('\n'))
+  assert.ok(details.includes('The App pave-approval hears of push, and no file says so'))
+})
+
+test('a repository that has ended keeps what it has: nobody can change it any more', async () => {
+  const hub = await settled(), files = { 'repositories.yaml': LISTS['repositories.yaml'].replace('refunds: checkout', 'refunds: {team: checkout, retired: 2026-12-25}') }
+  hub.repos.get('refunds')!.rulesets.length = 0
+  assert.deepEqual((await run(hub, folderWith(files))).details, [])
+  assert.deepEqual(hub.changes, [])
+})
+
 test('until the approval machine answers, main asks for a pull request only', async () => {
   const hub = github(), folder = folderWith(LISTS)
   writeFileSync(join(folder, 'settings/rules/where.yaml'), 'wiki: everywhere\ntags: everywhere\nmain: [org]\napproval: nowhere\nversions: nowhere\nstarts: nowhere\n')
