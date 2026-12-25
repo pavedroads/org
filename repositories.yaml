@@ -1,7 +1,11 @@
 # Every repository, and the one team that answers for it. Only that team may write in it.
-# A name is given once. When an app ends, its line stays: refunds: {team: checkout, retired: 2027-03-01}
+# An app keeps its one name, payments, and its repository is called app-<type>-<app>. This is the only list that ties the two together.
+# The type is what the app was made as: api, web, worker, job or custom. A new app: app-api-loyalty: merchants
+# `was` is the name before. It stays for good: nobody else gets it, and images from before carry it.
+# A name is given once. When an app ends, its line stays: app-api-refunds: {team: checkout, was: refunds, retired: 2027-03-01}
 .github: platform
 agents: platform
+app-api-practice-letters: {team: checkout, was: practice-letters}
 clusters: platform
 deployments: platform      # only Pave writes here
 golden-paths: platform
@@ -16,7 +20,6 @@ payments: checkout
 payouts: settlement
 porthos: security
 porthos-results: {team: security, visibility: private}
-practice-letters: checkout
 refunds: checkout
 specs: platform
 workflows: platform
