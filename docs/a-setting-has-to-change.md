@@ -10,6 +10,6 @@ All of GitHub's settings stand in [`settings/`](../settings), in GitHub's own wo
 
 **A setting without a field.** Some have only a button. They stand in `buttons.yaml` with the value we want. An owner presses the button, and the run tells us when somebody pressed it again.
 
-**A rule for code or versions.** The rule stands in `settings/rules/`, and `where.yaml` says in which repositories. Nobody can go around a rule, owners neither. So first try a new one in one repository that nobody needs today.
+**A rule for code or versions.** The rule stands in `settings/rules/`, and `where.yaml` says in which repositories. Nobody can go around a rule, owners neither. So first try a new one in one repository that nobody needs today. What an owner can still do when nobody can say yes, and what that leaves behind: [here](an-owner-in-an-emergency.md).
 
 **A line less in `security.yaml`.** The check refuses it, because GitHub switches off whatever is missing. Write `disabled` if that is what you want.
