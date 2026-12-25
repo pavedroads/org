@@ -1,6 +1,5 @@
 // Compares the files with what GitHub looks like, and says what has to change. No network in here.
 import { olderName, teamCalled, title, type Org } from './files.ts'
-import { appOf } from './specs/words.js'
 import type { Seen, SeenBoard, SeenRepository, SeenTeam } from './seen.ts'
 
 export type Doing =
@@ -197,8 +196,8 @@ function repositories(wanted: Wanted, notes: Note[]): Change[] {
       notes.push({ to: 'security', stops: true, say: `${was && !wiki ? `Neither ${name} nor ${was} is on GitHub any more` : `${gone} was on GitHub, and is not there any more`}. No program makes an empty one in its place. ${BRING_BACK}` })
       continue
     }
-    // `was` went out of the line of one of our own before GitHub had the new name.
-    const older = it || wiki || appOf(name) ? undefined : olderName(name)
+    // `was` went out of the line before GitHub had the new name.
+    const older = it || wiki ? undefined : olderName(name)
     if (older && [...seen.repositories, ...seen.others].some(one => one.name === older)) {
       notes.push({ to: 'security', stops: true, say: `${older} is still called so on GitHub, so the line of ${name} needs was: ${older}. No program makes an empty one in its place: ${NEW_NAME}.` })
       continue

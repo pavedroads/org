@@ -8,7 +8,7 @@ import { readSettings } from '../programs/settings-files.ts'
 import { FILES, folderWith } from './company.ts'
 import { Settings } from './github-settings.ts'
 
-const NAMES = ['org', 'app-api-refunds', 'app-api-payouts', 'app-web-merchant-app', 'platform-deployments', 'platform-images']
+const NAMES = ['org', 'product-api-refunds', 'product-api-payouts', 'product-web-merchant-app', 'platform-deployments', 'platform-images']
 const LISTS = { 'repositories.yaml': `${FILES['repositories.yaml']}platform-images: platform\n` }
 
 function github(names = NAMES): Settings {
@@ -40,13 +40,13 @@ test('a merge calls nobody for what it brings itself, and Security for what some
   const hub = await settled(), before = folderWith(LISTS), folder = folderWith(LISTS), file = join(folder, 'settings/rules/tags.json')
   writeFileSync(file, readFileSync(file, 'utf8').replace(/"include": *\[[^\]]*\]/, '"include": ["refs/tags/another-*"]'))
   // Somebody switched the same rule off in one repository, minutes before the merge.
-  rule(hub, 'app-api-refunds', 'tags').enforcement = 'disabled'
+  rule(hub, 'product-api-refunds', 'tags').enforcement = 'disabled'
   const { details, said, good } = await run(hub, folder, { before, open: false })
   assert.ok(good)
-  assert.deepEqual(details.map(line => line.split(':')[0]), ['app-api-refunds, rule tags'], 'the others only waited for this merge')
+  assert.deepEqual(details.map(line => line.split(':')[0]), ['product-api-refunds, rule tags'], 'the others only waited for this merge')
   assert.match(details[0]!, /enforcement is disabled, and should be active/)
   assert.ok(said.some(line => /^\d+ of them came with this merge, so nobody is called for them\.$/.test(line)), said.join('\n'))
-  assert.equal(rule(hub, 'app-api-payouts', 'tags').conditions.ref_name.include[0], 'refs/tags/another-*')
+  assert.equal(rule(hub, 'product-api-payouts', 'tags').conditions.ref_name.include[0], 'refs/tags/another-*')
   // The same change without a hand in it, and then without the files from before.
   const quiet = await settled()
   assert.deepEqual((await run(quiet, folder, { before })).details, [])
@@ -55,19 +55,19 @@ test('a merge calls nobody for what it brings itself, and Security for what some
 
 /** The files before refunds got its new name, and with it. Another rule changes in the same merge, and one list names refunds. */
 function newName(): { before: string, folder: string } {
-  const line = (text: string) => ({ 'repositories.yaml': LISTS['repositories.yaml'].replace('app-api-refunds: checkout', text) })
-  const before = folderWith(line('refunds: checkout')), folder = folderWith(line('app-api-refunds: {team: checkout, was: refunds}')), tags = join(folder, 'settings/rules/tags.json')
-  for (const [place, name] of [[before, 'refunds'], [folder, 'app-api-refunds']] as const) writeFileSync(join(place, 'settings/rules/where.yaml'), `wiki: everywhere\ntags: everywhere\nmain: everywhere\napproval: {everywhereBut: [${name}]}\nversions: everywhere\nstarts: everywhere\n`)
+  const line = (text: string) => ({ 'repositories.yaml': LISTS['repositories.yaml'].replace('product-api-refunds: checkout', text) })
+  const before = folderWith(line('app-api-refunds: checkout')), folder = folderWith(line('product-api-refunds: {team: checkout, was: app-api-refunds}')), tags = join(folder, 'settings/rules/tags.json')
+  for (const [place, name] of [[before, 'app-api-refunds'], [folder, 'product-api-refunds']] as const) writeFileSync(join(place, 'settings/rules/where.yaml'), `wiki: everywhere\ntags: everywhere\nmain: everywhere\napproval: {everywhereBut: [${name}]}\nversions: everywhere\nstarts: everywhere\n`)
   writeFileSync(tags, readFileSync(tags, 'utf8').replace(/"include": *\[[^\]]*\]/, '"include": ["refs/tags/another-*"]'))
   return { before, folder }
 }
 
-/** GitHub as the files before say, while refunds has its old name. No run makes that any more, because the check refuses such a list. */
+/** GitHub as the files before say, while app-api-refunds has its old name. No run makes that any more, because the check refuses such a list. */
 async function early(before: string): Promise<Settings> {
   const hub = github(), folder = folderWith(LISTS), where = 'settings/rules/where.yaml'
-  writeFileSync(join(folder, where), readFileSync(join(before, where), 'utf8').replace('refunds', 'app-api-refunds'))
+  writeFileSync(join(folder, where), readFileSync(join(before, where), 'utf8').replace('app-api-refunds', 'product-api-refunds'))
   assert.ok((await run(hub, folder)).good)
-  hub.notYet('app-api-refunds', 'refunds')
+  hub.notYet('product-api-refunds', 'app-api-refunds')
   return hub
 }
 
@@ -75,17 +75,17 @@ test('A rule was off when the repository got its new name', async () => {
   // people.yml and settings.yml start with the same merge, so the new name comes before this run, after it, or in the middle.
   for (const when of ['before', 'after', 'in the middle']) {
     const { before, folder } = newName(), hub = await early(before)
-    const it = hub.repos.get('refunds')!, rename = () => hub.fetch('https://api.github.com/repos/pavedroads/refunds', { method: 'PATCH', body: '{"name": "app-api-refunds"}' })
+    const it = hub.repos.get('app-api-refunds')!, rename = () => hub.fetch('https://api.github.com/repos/pavedroads/app-api-refunds', { method: 'PATCH', body: '{"name": "product-api-refunds"}' })
     it.rulesets.find(one => one.name === 'versions')!.enforcement = 'disabled'
     if (when === 'before') await rename()
     const fetch: typeof globalThis.fetch = async (input, init) => {
       const answer = await hub.fetch(input, init)
-      if (when === 'in the middle' && String(input).includes('/orgs/pavedroads/repos') && !hub.repos.has('app-api-refunds')) await rename()
+      if (when === 'in the middle' && String(input).includes('/orgs/pavedroads/repos') && !hub.repos.has('product-api-refunds')) await rename()
       return answer
     }
     const { details, good, said } = await run(hub, folder, { before, open: false, fetch })
     assert.ok(good, `${when}: ${said.join('\n')}`)
-    assert.deepEqual(details.map(line => line.split(':')[0]).sort(), ['app-api-refunds, rule tags', 'app-api-refunds, rule versions'], when)
+    assert.deepEqual(details.map(line => line.split(':')[0]).sort(), ['product-api-refunds, rule tags', 'product-api-refunds, rule versions'], when)
     assert.equal(it.rulesets.find(one => one.name === 'versions')!.enforcement, 'active', when)
   }
 })
@@ -93,10 +93,10 @@ test('A rule was off when the repository got its new name', async () => {
 test('a new name alone calls nobody', async () => {
   for (const when of ['before', 'after']) {
     const { before, folder } = newName(), hub = await early(before)
-    if (when === 'before') await hub.fetch('https://api.github.com/repos/pavedroads/refunds', { method: 'PATCH', body: '{"name": "app-api-refunds"}' })
+    if (when === 'before') await hub.fetch('https://api.github.com/repos/pavedroads/app-api-refunds', { method: 'PATCH', body: '{"name": "product-api-refunds"}' })
     const { details, good } = await run(hub, folder, { before, open: false })
     assert.deepEqual([good, details], [true, []], when)
-    assert.equal(hub.repos.get(when === 'before' ? 'app-api-refunds' : 'refunds')!.rulesets.find(one => one.name === 'tags')!.conditions.ref_name.include[0], 'refs/tags/another-*', when)
+    assert.equal(hub.repos.get(when === 'before' ? 'product-api-refunds' : 'app-api-refunds')!.rulesets.find(one => one.name === 'tags')!.conditions.ref_name.include[0], 'refs/tags/another-*', when)
   }
 })
 
@@ -125,23 +125,23 @@ test('our own get their new names in this minute: every rule stays, every image 
 test('both names are there: the rules of the one with the new name go on, and the other one stops nobody', async () => {
   const hub = await settled(), { folder } = newName()
   hub.repo('refunds', { private: true })
-  rule(hub, 'app-api-refunds', 'versions').enforcement = 'disabled'
+  rule(hub, 'product-api-refunds', 'versions').enforcement = 'disabled'
   assert.ok((await run(hub, folder)).good, 'GitHub answers no question about the rules of a private one')
-  assert.equal(rule(hub, 'app-api-refunds', 'versions').enforcement, 'active')
+  assert.equal(rule(hub, 'product-api-refunds', 'versions').enforcement, 'active')
   assert.deepEqual(hub.repos.get('refunds')!.rulesets, [])
 })
 
 test('An owner lets themself through', async () => {
   const hub = await settled()
-  rule(hub, 'app-api-refunds', 'main').bypass_actors = [{ actor_type: 'OrganizationAdmin', actor_id: null, bypass_mode: 'always' }]
+  rule(hub, 'product-api-refunds', 'main').bypass_actors = [{ actor_type: 'OrganizationAdmin', actor_id: null, bypass_mode: 'always' }]
   const after = await run(hub)
-  assert.deepEqual(rule(hub, 'app-api-refunds', 'main').bypass_actors, [])
-  assert.ok(after.details.some(line => line.startsWith('app-api-refunds, rule main: who may go around it is')), 'Security is told')
+  assert.deepEqual(rule(hub, 'product-api-refunds', 'main').bypass_actors, [])
+  assert.ok(after.details.some(line => line.startsWith('product-api-refunds, rule main: who may go around it is')), 'Security is told')
 })
 
 test('a rule that comes back without the list of who may go around it counts as different', async () => {
   const hub = await settled()
-  delete rule(hub, 'app-api-refunds', 'main').bypass_actors
+  delete rule(hub, 'product-api-refunds', 'main').bypass_actors
   const { said } = await run(hub, undefined, { write: false })
   assert.ok(said.some(line => line.includes('GitHub does not say who may go around it')))
 })
@@ -150,16 +150,16 @@ test('something that GitHub switched on by itself in a rule is found', async () 
   const hub = await settled(), folder = folderWith(LISTS), file = join(folder, 'settings/rules/main.json')
   writeFileSync(file, readFileSync(file, 'utf8').replace(/.*require_extra_approval_for_unattributed_changes.*\n/, ''))
   const { details } = await run(hub, folder, { write: false })
-  assert.ok(details.includes('app-api-refunds, rule main: pull_request: require_extra_approval_for_unattributed_changes is true, and no file says so'))
+  assert.ok(details.includes('product-api-refunds, rule main: pull_request: require_extra_approval_for_unattributed_changes is true, and no file says so'))
 })
 
 test('a stranger who reads the run learns only that something differed', async () => {
   const hub = await settled()
-  rule(hub, 'app-api-refunds', 'tags').enforcement = 'disabled'
+  rule(hub, 'product-api-refunds', 'tags').enforcement = 'disabled'
   hub.there.get('/orgs/pavedroads')!.two_factor_requirement_enabled = false
   const { said } = await run(hub, undefined, { open: false })
   assert.deepEqual(said, ['1 setting differs from the files.', '1 thing only a person can put right.', 'Read back: all of them are as the files say.'])
-  assert.equal(rule(hub, 'app-api-refunds', 'tags').enforcement, 'active')
+  assert.equal(rule(hub, 'product-api-refunds', 'tags').enforcement, 'active')
 })
 
 test('GitHub says yes and changes nothing', async () => {
@@ -183,23 +183,23 @@ test('The second factor is off', async () => {
 test('A key in a commit: the guards that stop it are back within the hour', async () => {
   const hub = await settled()
   hub.configuration.secret_scanning_push_protection = 'disabled'
-  hub.attached.delete('app-api-payouts')
+  hub.attached.delete('product-api-payouts')
   hub.standard = 'none'
   const after = await run(hub)
   assert.ok(after.good, after.said.join('\n'))
-  assert.deepEqual([hub.configuration.secret_scanning_push_protection, hub.configuration.dependabot_alerts, hub.standard, hub.attached.has('app-api-payouts')], ['enabled', 'enabled', 'public', true])
+  assert.deepEqual([hub.configuration.secret_scanning_push_protection, hub.configuration.dependabot_alerts, hub.standard, hub.attached.has('product-api-payouts')], ['enabled', 'enabled', 'public', true])
 })
 
 test('A comment gives an order: the list of what may start a workflow is put right', async () => {
-  const hub = await settled(), [policy] = hub.repos.get('app-api-payouts')!.policies
+  const hub = await settled(), [policy] = hub.repos.get('product-api-payouts')!.policies
   assert.ok(!policy.rules[0].parameters.allowed_events.includes('issue_comment'))
   policy.rules[0].parameters.allowed_events.push('issue_comment')
   await run(hub)
-  assert.ok(!hub.repos.get('app-api-payouts')!.policies[0].rules[0].parameters.allowed_events.includes('issue_comment'))
+  assert.ok(!hub.repos.get('product-api-payouts')!.policies[0].rules[0].parameters.allowed_events.includes('issue_comment'))
   // The same list for one workflow only leaves the others open.
-  hub.repos.get('app-api-payouts')!.policies[0].conditions = { workflow_path: { include: ['ci.yml'], exclude: [] } }
+  hub.repos.get('product-api-payouts')!.policies[0].conditions = { workflow_path: { include: ['ci.yml'], exclude: [] } }
   assert.equal((await run(hub)).details.length, 1)
-  assert.deepEqual(hub.repos.get('app-api-payouts')!.policies[0].conditions.workflow_path.include, ['~ALL'])
+  assert.deepEqual(hub.repos.get('product-api-payouts')!.policies[0].conditions.workflow_path.include, ['~ALL'])
 })
 
 test('A check with the right name: only the App pave-approval can report it', () => {
@@ -209,13 +209,13 @@ test('A check with the right name: only the App pave-approval can report it', ()
 
 test('a rule that no file knows, a strange App, a right too many, a token and a closed image are told, and nothing is taken away', async () => {
   const hub = await settled()
-  hub.repos.get('app-api-refunds')!.rulesets.push({ id: 5, name: 'by-hand' })
+  hub.repos.get('product-api-refunds')!.rulesets.push({ id: 5, name: 'by-hand' })
   hub.apps[0]!.permissions.administration = 'write'
   hub.apps.push({ app_id: 1, app_slug: 'somebody-elses', permissions: {}, events: [], repository_selection: 'all', suspended_at: null })
   hub.tokens.push({ id: 1 })
   hub.images.set('images/node-26', false)
   const { details } = await run(hub), all = details.join('\n')
-  for (const words of ['app-api-refunds has a rule by-hand', 'The App pave may write administration', 'The App somebody-elses is installed', 'there are 1 approved', "Strangers can't fetch ghcr.io/pavedroads/images/node-26"]) assert.ok(all.includes(words), words)
+  for (const words of ['product-api-refunds has a rule by-hand', 'The App pave may write administration', 'The App somebody-elses is installed', 'there are 1 approved', "Strangers can't fetch ghcr.io/pavedroads/images/node-26"]) assert.ok(all.includes(words), words)
   assert.deepEqual(hub.changes, [])
 })
 
@@ -229,8 +229,8 @@ test('an App that is switched off, or that hears of more than we said, is told',
 })
 
 test('a repository that has ended keeps what it has: nobody can change it any more', async () => {
-  const hub = await settled(), files = { 'repositories.yaml': LISTS['repositories.yaml'].replace('app-api-refunds: checkout', 'app-api-refunds: {team: checkout, retired: 2026-12-25}') }
-  hub.repos.get('app-api-refunds')!.rulesets.length = 0
+  const hub = await settled(), files = { 'repositories.yaml': LISTS['repositories.yaml'].replace('product-api-refunds: checkout', 'product-api-refunds: {team: checkout, retired: 2026-12-25}') }
+  hub.repos.get('product-api-refunds')!.rulesets.length = 0
   assert.deepEqual((await run(hub, folderWith(files))).details, [])
   assert.deepEqual(hub.changes, [])
 })
@@ -240,18 +240,18 @@ test('until the approval machine answers, main asks for a pull request only', as
   writeFileSync(join(folder, 'settings/rules/where.yaml'), 'wiki: everywhere\ntags: everywhere\nmain: [org]\napproval: nowhere\nversions: nowhere\nstarts: nowhere\n')
   await run(hub, folder, { only: ['rules'] })
   assert.deepEqual(rule(hub, 'org', 'main').rules.map((one: { type: string }) => one.type), ['deletion', 'non_fast_forward', 'pull_request'])
-  assert.deepEqual(hub.repos.get('app-api-refunds')!.rulesets.map(one => one.name), ['tags'])
+  assert.deepEqual(hub.repos.get('product-api-refunds')!.rulesets.map(one => one.name), ['tags'])
 })
 
 test('an app that nobody has thought of yet has every rule from its first day: a yes before a merge, and only Pave makes a version', async () => {
-  const hub = github(), folder = folderWith({ 'repositories.yaml': `${LISTS['repositories.yaml']}app-api-brand-new: checkout\n` })
-  hub.repo('app-api-brand-new')
+  const hub = github(), folder = folderWith({ 'repositories.yaml': `${LISTS['repositories.yaml']}product-api-brand-new: checkout\n` })
+  hub.repo('product-api-brand-new')
   await run(hub, folder, { only: ['rules'] })
-  assert.deepEqual(hub.repos.get('app-api-brand-new')!.rulesets.map(one => one.name).sort(), ['main', 'tags', 'versions'])
-  const checks = rule(hub, 'app-api-brand-new', 'main').rules.find((one: { type: string }) => one.type === 'required_status_checks')
+  assert.deepEqual(hub.repos.get('product-api-brand-new')!.rulesets.map(one => one.name).sort(), ['main', 'tags', 'versions'])
+  const checks = rule(hub, 'product-api-brand-new', 'main').rules.find((one: { type: string }) => one.type === 'required_status_checks')
   assert.deepEqual(checks?.parameters.required_status_checks, [{ context: 'approval', integration_id: 6385411 }])
-  assert.deepEqual(rule(hub, 'app-api-brand-new', 'versions').bypass_actors, [{ actor_type: 'Integration', actor_id: 6385407, bypass_mode: 'always' }])
-  for (const name of ['main', 'tags']) assert.deepEqual(rule(hub, 'app-api-brand-new', name).bypass_actors, [], `nobody gets around ${name}`)
+  assert.deepEqual(rule(hub, 'product-api-brand-new', 'versions').bypass_actors, [{ actor_type: 'Integration', actor_id: 6385407, bypass_mode: 'always' }])
+  for (const name of ['main', 'tags']) assert.deepEqual(rule(hub, 'product-api-brand-new', name).bypass_actors, [], `nobody gets around ${name}`)
 })
 
 test('what runs changes only with a yes: platform-deployments asks for the check too, and nobody gets around it', async () => {
@@ -263,8 +263,8 @@ test('what runs changes only with a yes: platform-deployments asks for the check
 })
 
 test('the settings program can not delete anything, and not change a repository without a line', async () => {
-  const hub = github(), client = new GitHub({ token: 'x', may: SETTINGS_MAY, listed: ['app-api-refunds'], fetch: hub.fetch })
-  for (const [method, path] of [['DELETE', '/orgs/pavedroads'], ['DELETE', '/repos/pavedroads/app-api-refunds'], ['DELETE', '/repos/pavedroads/app-api-refunds/rulesets/1'], ['PATCH', '/repos/pavedroads/app-api-refunds'], ['PUT', '/repos/pavedroads/other/rulesets/1'], ['PUT', '/orgs/pavedroads/memberships/x']] as const) {
+  const hub = github(), client = new GitHub({ token: 'x', may: SETTINGS_MAY, listed: ['product-api-refunds'], fetch: hub.fetch })
+  for (const [method, path] of [['DELETE', '/orgs/pavedroads'], ['DELETE', '/repos/pavedroads/product-api-refunds'], ['DELETE', '/repos/pavedroads/product-api-refunds/rulesets/1'], ['PATCH', '/repos/pavedroads/product-api-refunds'], ['PUT', '/repos/pavedroads/other/rulesets/1'], ['PUT', '/orgs/pavedroads/memberships/x']] as const) {
     await assert.rejects(client.send(method, path, {}), /may not do that/, `${method} ${path}`)
   }
 })

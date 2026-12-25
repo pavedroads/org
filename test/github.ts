@@ -239,7 +239,7 @@ export class StandIn {
         ...board, readme: null, views: { nodes: [{ name: 'Board', layout: 'BOARD_LAYOUT', filter: null }] },
         fields: { nodes: [{ name: 'Title', dataType: 'TITLE' }, { name: 'Status', dataType: 'SINGLE_SELECT', options: board.columns.map(column => ({ name: column, color: 'GRAY', description: '' })) }] },
         items: { pageInfo: { hasNextPage: from + 2 < board.cards.length, endCursor: String(from + 2) }, nodes: cards.map((id, n) => ({
-          type: 'ISSUE', isArchived: false, content: { id, number: n + 1, title: `Card ${id}`, repository: { name: 'app-api-refunds' } },
+          type: 'ISSUE', isArchived: false, content: { id, number: n + 1, title: `Card ${id}`, repository: { name: 'product-api-refunds' } },
           fieldValues: { nodes: [{}, { value: board.columns[n], field: { name: 'Status' } }, { figure: 3, field: { name: 'Size' } }] }
         })) }
       } })

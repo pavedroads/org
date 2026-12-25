@@ -8,15 +8,15 @@ import { github } from './company.ts'
 import type { StandIn } from './github.ts'
 
 const waits: number[] = []
-const client = (hub: StandIn) => { waits.length = 0; return new GitHub({ token: 'x', may: PEOPLE_MAY, listed: ['app-api-refunds'], fetch: hub.fetch, wait: async seconds => void waits.push(seconds) }) }
+const client = (hub: StandIn) => { waits.length = 0; return new GitHub({ token: 'x', may: PEOPLE_MAY, listed: ['product-api-refunds'], fetch: hub.fetch, wait: async seconds => void waits.push(seconds) }) }
 
 test('a call that deletes a board, a repository or the organisation, or makes an owner, never leaves', async () => {
   const hub = github(), hub_ = client(hub), O = '/orgs/pavedroads'
   const refused: [string, string, unknown?][] = [
-    ['DELETE', O], ['PATCH', O, { name: 'x' }], ['DELETE', '/repos/pavedroads/app-api-refunds'], ['DELETE', `${O}/teams/checkout`], ['POST', '/repos/pavedroads/app-api-refunds/transfer', { new_owner: 'x' }],
-    ['PATCH', '/repos/pavedroads/not-on-our-list', { private: false }], ['PATCH', '/repos/somebody-else/app-api-refunds', {}], ['PATCH', '/repos/pavedroads/app-api-refunds/../app-api-payouts', {}], ['PATCH', '/repos/pavedroads/..', {}],
+    ['DELETE', O], ['PATCH', O, { name: 'x' }], ['DELETE', '/repos/pavedroads/product-api-refunds'], ['DELETE', `${O}/teams/checkout`], ['POST', '/repos/pavedroads/product-api-refunds/transfer', { new_owner: 'x' }],
+    ['PATCH', '/repos/pavedroads/not-on-our-list', { private: false }], ['PATCH', '/repos/somebody-else/product-api-refunds', {}], ['PATCH', '/repos/pavedroads/product-api-refunds/../product-api-payouts', {}], ['PATCH', '/repos/pavedroads/..', {}],
     ['PUT', `${O}/memberships/leila-haddad`, { role: 'admin' }], ['POST', `${O}/invitations`, { invitee_id: 1, role: 'admin' }], ['PUT', `${O}/teams/checkout/memberships/leila-haddad`, { role: 'maintainer' }],
-    ['PUT', `${O}/teams/checkout/repos/pavedroads/app-api-refunds`, { permission: 'admin' }], ['DELETE', '/repos/pavedroads/app-api-refunds/rulesets/1']
+    ['PUT', `${O}/teams/checkout/repos/pavedroads/product-api-refunds`, { permission: 'admin' }], ['DELETE', '/repos/pavedroads/product-api-refunds/rulesets/1']
   ]
   for (const [method, path, body] of refused) await assert.rejects(hub_.send(method, path, body), /may not do that|never makes an owner/, `${method} ${path}`)
   for (const query of ['mutation Go($b: ID!) { deleteProjectV2(input: {projectId: $b}) { clientMutationId } }', 'mutation { x: deleteProjectV2(input: {projectId: "1"}) { clientMutationId } }',
