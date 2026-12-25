@@ -14,6 +14,15 @@ A setting of GitHub SHALL be changed in `org/settings/` and nowhere else, in Git
 - **WHEN** an owner lets themself go around the rule `main` in refunds
 - **THEN** within the hour the rule is as in the file, and Security is told
 
+### Requirement: A merge calls nobody for what it brings itself
+
+What a merge brings is not on GitHub yet when the run after it looks. That SHALL call nobody, as long as GitHub stood there as the files before the merge said. Anything else in the same place SHALL be told to Security, all of it.
+
+#### Scenario: A rule comes in by a merge
+- **WHEN** a merge changes a rule for every repository, and somebody had switched the same rule off by hand in refunds
+- **THEN** every repository has the new rule
+- **AND** Security is told about refunds, and about no other repository
+
 ### Requirement: The same guards everywhere
 
 `security.yaml` SHALL hold for every public repository, and no team can switch a part off. A change that leaves one out SHALL be refused, because GitHub would switch it off. GitHub tells us of known flaws, and stops known keys.
