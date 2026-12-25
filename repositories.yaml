@@ -12,6 +12,7 @@ org: security
 pave: platform
 porthos: security
 porthos-results: {team: security, visibility: private}
+practice-letters: checkout
 specs: platform
 workflows: platform
 
