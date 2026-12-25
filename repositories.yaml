@@ -9,6 +9,7 @@ guardrails: security
 handbook: platform
 images: platform
 ledger: settlement
+merchant-app: merchants
 org: security
 pave: platform
 porthos: security
