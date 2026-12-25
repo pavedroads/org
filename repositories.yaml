@@ -1,0 +1,23 @@
+# Every repository, and the one team that answers for it. Only that team may write in it.
+# A name is given once. When an app ends, its line stays: refunds: {team: checkout, retired: 2027-03-01}
+.github: platform
+agents: platform
+clusters: platform
+deployments: platform      # only Pave writes here
+golden-paths: platform
+guardrails: security
+handbook: platform
+images: platform
+org: security
+pave: platform
+porthos: security
+porthos-results: {team: security, visibility: private}
+specs: platform
+workflows: platform
+
+# The wikis. A new team gets its own from its file in teams/.
+team-checkout: checkout
+team-merchants: merchants
+team-platform: platform
+team-security: security
+team-settlement: settlement

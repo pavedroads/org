@@ -1,0 +1,19 @@
+{
+  "name": "@pavedroads/org",
+  "version": "0.0.0",
+  "description": "People, teams, repositories and GitHub's settings, as files",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=26" },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "types": "tsc --noEmit",
+    "check": "node programs/check.ts",
+    "plan": "node programs/people.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
+  }
+}

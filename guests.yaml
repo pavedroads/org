@@ -1,0 +1,2 @@
+# Somebody from outside who may read for a while, such as an auditor. At most 30 days, and only with a number in accounts.yaml.
+# an-auditor: {reason: yearly audit, until: 2027-01-20}

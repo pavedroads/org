@@ -1,0 +1,14 @@
+# How every repository of ours is set, in GitHub's own words.
+# The program behind people.yml makes a repository this way, and puts it back when somebody clicked.
+has_issues: true
+has_projects: false        # a team has one board for all its repositories
+has_wiki: false            # a team's wiki is a repository of its own, so nobody can lose a page
+allow_squash_merge: true   # one pull request is one commit on main
+allow_merge_commit: false
+allow_rebase_merge: false
+squash_merge_commit_title: PR_TITLE
+squash_merge_commit_message: PR_BODY
+delete_branch_on_merge: true
+allow_update_branch: true
+allow_auto_merge: false
+default_branch: main

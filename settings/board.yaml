@@ -1,0 +1,4 @@
+# The board that every team's board is a copy of. On GitHub a board is called a project.
+template: 6                # its number: github.com/orgs/pavedroads/projects/NUMBER
+public: true
+columns: [Inbox, Ready, In progress, In review, Done]

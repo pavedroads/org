@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { FILES, folderWith, github, run, settled } from './company.ts'
+import type { StandIn } from './github.ts'
+
+const boardOf = (hub: StandIn, title: string) => hub.boards.find(board => board.title === title)!
+const LATER = '2099-01-01T00:00:00.000Z'
+
+test('Sofia makes a team', async () => {
+  const { hub, before } = await settled({ 'teams/merchants.yaml': null, 'repositories.yaml': FILES['repositories.yaml']!.replace('merchant-app: merchants\n', '') })
+  hub.repos.delete('merchant-app')
+  hub.repo('merchant-app', { commits: ['Initial commit', 'First files'] })
+  const after = await run(hub, folderWith(), { before: before.seen })
+  assert.ok(after.good, after.said.join('\n'))
+  const board = boardOf(hub, 'Merchants')
+  assert.deepEqual(board.columns, ['Inbox', 'Ready', 'In progress', 'In review', 'Done'])
+  assert.deepEqual(Object.fromEntries(board.shared), { merchants: 'WRITER' }, 'its people can write, and no other team')
+  assert.deepEqual([board.shortDescription, board.creator], ['Looks after the businesses we serve', 'pavedroads-org-admin'])
+  assert.equal(hub.teams.get('merchants')!.description, `Looks after the businesses we serve. Board ${board.number}.`)
+})
+
+test('Two boards called Checkout', async () => {
+  const { hub, before } = await settled()
+  const right = boardOf(hub, 'Checkout'), hers = hub.board('Checkout', { creator: 'chloe-dubois' })
+  const after = await run(hub, folderWith(), { before: before.seen })
+  assert.ok(after.good, 'every member can make a board, so this is no trouble')
+  assert.deepEqual([...right.shared.keys()], ['checkout', 'checkout-product'])
+  assert.deepEqual([hers.shared.size, hers.public, hers.closed], [0, false, false])
+  assert.ok(after.notes.some(note => note.to === 'platform' && note.hidden?.includes(`${hers.number} Checkout`)))
+})
+
+test('Closed by mistake', async () => {
+  const { hub, before } = await settled()
+  const board = boardOf(hub, 'Checkout')
+  Object.assign(board, { closed: true, title: 'Ours', cards: ['I_1', 'I_2'] })
+  board.shared.delete('checkout')
+  await run(hub, folderWith(), { before: before.seen })
+  assert.deepEqual([board.closed, board.title, board.shared.get('checkout')], [false, 'Checkout', 'WRITER'])
+  assert.deepEqual(board.cards, ['I_1', 'I_2'])
+})
+
+test('only an owner can open a board to everybody: Security is told, and no team waits', async () => {
+  const { hub, before } = await settled()
+  const told = await run(hub, folderWith(), { before: before.seen })
+  assert.ok(told.good)
+  assert.equal(told.notes.filter(note => note.to === 'security' && note.say.includes('closed to strangers')).length, 5)
+  for (const board of hub.boards) board.public = true
+  const quiet = await run(hub, folderWith(), { before: before.seen })
+  assert.ok(!quiet.notes.some(note => note.say.includes('closed to strangers')))
+})
+
+test('A new column', async () => {
+  const { hub, before } = await settled()
+  boardOf(hub, 'Checkout').columns.push('Waits for the bank')
+  await run(hub, folderWith(), { before: before.seen })
+  assert.equal(boardOf(hub, 'Checkout').columns.at(-1), 'Waits for the bank')
+  assert.deepEqual(hub.done, [])
+})
+
+test('Ines asks Checkout', async () => {
+  const { hub, before } = await settled()
+  const asked = hub.issue('team-checkout', 'ines-carvalho', { title: 'Can a café pay back in cash?', created_at: LATER })
+  const after = await run(hub, folderWith(), { before: before.seen })
+  assert.deepEqual(boardOf(hub, 'Checkout').cards, [asked.node_id])
+  // The team takes the card away, and it stays away.
+  boardOf(hub, 'Checkout').cards.length = 0
+  await run(hub, folderWith(), { before: { ...after.seen, at: '2099-01-02T00:00:00.000Z' } })
+  assert.deepEqual(boardOf(hub, 'Checkout').cards, [])
+})
+
+test('Two that stay away', async () => {
+  const { hub, before } = await settled()
+  hub.person(99, 'a-stranger')
+  hub.issue('refunds', 'a-stranger', { created_at: LATER })
+  hub.issue('refunds', 'pavedroads-pave-approval[bot]', { created_at: LATER, labels: [{ name: 'alarm' }] })
+  hub.issue('refunds', 'leila-haddad', { created_at: LATER, pull_request: {} })
+  await run(hub, folderWith(), { before: before.seen })
+  assert.deepEqual(boardOf(hub, 'Checkout').cards, [])
+})
+
+test('an issue of one of our Apps lands in Inbox', async () => {
+  const { hub, before } = await settled()
+  const issue = hub.issue('refunds', 'pavedroads-pave[bot]', { created_at: LATER })
+  await run(hub, folderWith(), { before: before.seen })
+  assert.deepEqual(boardOf(hub, 'Checkout').cards, [issue.node_id])
+})
+
+test('Merchants ends', async () => {
+  const { hub, before } = await settled()
+  const ended = { 'teams/merchants.yaml': null, 'repositories.yaml': `${FILES['repositories.yaml']!.replace('merchant-app: merchants', 'merchant-app: checkout')}team-merchants: {team: merchants, retired: 2026-12-25}\n` }
+  const board = boardOf(hub, 'Merchants')
+  board.cards.push('I_1')
+  const after = await run(hub, folderWith(ended), { before: before.seen })
+  assert.deepEqual([board.closed, board.cards], [true, ['I_1']])
+  assert.equal(hub.repos.get('team-merchants')!.archived, true, 'its pages can be read, and nobody can change one')
+  assert.ok(after.good, after.said.join('\n'))
+  assert.equal(hub.teams.get('merchants')!.people.size, 0)
+  hub.changes.length = 0
+  await run(hub, folderWith(ended), { before: after.seen })
+  assert.deepEqual(hub.done, [])
+})
+
+test('An owner deletes a board', async () => {
+  const { hub, before } = await settled()
+  hub.boards.splice(hub.boards.indexOf(boardOf(hub, 'Checkout')), 1)
+  const after = await run(hub, folderWith(), { before: before.seen })
+  assert.equal(after.good, false)
+  assert.ok(after.notes.some(note => note.to === 'security' && /The board of checkout, number \d+, is gone/.test(note.say)))
+  assert.ok(!hub.done.some(line => line.includes('CopyBoard')), 'an empty one in its place would hide the loss')
+})
+
+test('a run that breaks off after making a board does not make a second one', async () => {
+  const hub = github()
+  hub.trouble.push({ method: 'PATCH', path: /teams\/checkout$/, answer: { status: 422, body: { message: 'no' } } })
+  const broken = await run(hub, folderWith())
+  assert.equal(broken.good, false)
+  assert.equal(hub.boards.filter(board => board.title === 'Checkout').length, 1)
+  const next = await run(hub, folderWith(), { before: broken.seen })
+  assert.ok(next.good, next.said.join('\n'))
+  assert.equal(hub.boards.filter(board => board.title === 'Checkout').length, 1)
+  assert.match(hub.teams.get('checkout')!.description, /Board \d+\.$/)
+})
+
+test('Checkout\'s first pages: the wiki is there, with its rules, and its people can write', async () => {
+  const { hub } = await settled(), wiki = hub.repos.get('team-checkout')!
+  assert.deepEqual(wiki.commits, ['Initial commit'], 'GitHub makes the front page, and Pave writes the others')
+  assert.deepEqual(wiki.rulesets.map(rule => rule.name).sort(), ['tags', 'wiki'])
+  assert.match(wiki.description, /^Checkout: Takes payments\./)
+})
