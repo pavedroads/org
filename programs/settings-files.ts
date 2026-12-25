@@ -28,13 +28,33 @@ const NOT_FOR_US = ['code_security', 'secret_protection', 'dependabot_reachabili
 // A stranger could start these with a comment, an issue or a pull request of their own.
 const NEVER_START = ['issue_comment', 'issues', 'pull_request_target', 'workflow_run', 'discussion', 'discussion_comment', 'fork', 'watch', 'pull_request_review', 'pull_request_review_comment', 'label', 'milestone', 'gollum']
 
+// What the hourly check reads of the things that have only a button: GitHub's own word, or what it does instead. All nine have to stand in buttons.yaml, or nobody looks any more.
+const LOOKED_AT = {
+  field: ['two_factor_requirement_enabled', 'members_can_delete_repositories', 'members_can_change_repo_visibility', 'members_can_create_teams', 'members_can_delete_issues', 'default_repository_branch'],
+  look: ['apps', 'tokens', 'images']
+}
+const BY_PROGRAM = 'the hourly check', BY_HAND = 'Security, monthly'
+
 export function readSettings(folder: string, repositories: Iterable<Repository>, words: Words = readWords()): { settings: Settings, problems: Problem[] } {
   const problems: Problem[] = []
   const read = (name: string) => {
     const file = `settings/${name}`, text = readFileSync(join(folder, file), 'utf8'), { value, problem } = readYaml(file, text)
     if (problem) problems.push(problem)
     const no = (keys: string[], said: string): void => void problems.push({ file, line: lineOf(text, ...keys), stops: true, text: said })
-    return { value: value as any, no }
+    return { value: value as any, no, text, file, broken: !!problem }
+  }
+  /** A file that is a list of things, and a way to complain about each one. */
+  const items = (name: string, words: string[], needs: string[]): { it: Fields, no: (said: string) => void }[] => {
+    const { value, text, file, broken } = read(name), starts = text.split('\n').flatMap((line, n) => line.startsWith('- ') ? [n + 1] : [])
+    const mistake = (line: number, said: string): void => void problems.push({ file, line, stops: true, text: said })
+    if (broken) return []
+    if (!Array.isArray(value) || !value.length) { mistake(1, 'This file is a list, and nothing stands in it. Then nobody looks at any of it.'); return [] }
+    return value.map((one, n) => {
+      const no = (said: string) => mistake(starts[n] ?? 1, said), it = isList(one) ? one : {}
+      for (const word of Object.keys(it)) if (!words.includes(word)) no(`${word} is no word of this file.${near(word, words)}`)
+      for (const word of needs) if (!(word in it)) no(`${word} is missing here.`)
+      return { it, no }
+    })
   }
   const check = (fields: unknown, known: Record<string, Word>, keys: string[], no: (keys: string[], said: string) => void): void => {
     if (!isList(fields)) return no(keys, `${keys.at(-1)} needs a list of settings.`)
@@ -90,8 +110,16 @@ export function readSettings(folder: string, repositories: Iterable<Repository>,
     else for (const field of Object.keys(parameters ?? {})) if (!words.rules[type]![field]) no(`GitHub knows no ${field} in the rule ${type}.${near(field, Object.keys(words.rules[type]!))}`)
   }
 
-  const apps = read('apps.yaml'), buttons = read('buttons.yaml')
-  return { problems, settings: { parts, configurations, defaults, starts, rules, apps: Array.isArray(apps.value) ? apps.value : [], buttons: Array.isArray(buttons.value) ? buttons.value : [] } }
+  const apps = items('apps.yaml', ['name', 'id', 'client', 'does', 'may', 'sits', 'key', 'trusts'], ['name', 'id', 'may', 'sits']).map(({ it }) => it as AppLine)
+  const buttons = items('buttons.yaml', ['what', 'want', 'seenBy', 'field', 'look', 'where'], ['what', 'want', 'seenBy']), found = new Set<string>(), before = problems.length
+  for (const { it: { seenBy, field, look }, no } of buttons) {
+    if (seenBy !== BY_PROGRAM && seenBy !== BY_HAND) no(`seenBy is "${BY_PROGRAM}" or "${BY_HAND}".`)
+    const read = [...Object.keys(isList(field) ? field : {}).map(word => ['field', word] as const), ...(look === undefined ? [] : [['look', String(look)] as const])]
+    if (seenBy === BY_PROGRAM && !read.length) no(`The check needs something to look at here: field with GitHub's own word, or look with one of ${LOOKED_AT.look.join(', ')}.`)
+    for (const [kind, word] of read) LOOKED_AT[kind].includes(word) ? found.add(word) : no(`The check does not know how to look at ${word}.${near(word, LOOKED_AT[kind])}`)
+  }
+  if (buttons.length && problems.length === before) for (const word of [...LOOKED_AT.field, ...LOOKED_AT.look]) if (!found.has(word)) problems.push({ file: 'settings/buttons.yaml', line: 1, stops: true, text: `The line for ${word} is missing. Without it nobody looks at it any more.` })
+  return { problems, settings: { parts, configurations, defaults, starts, rules, apps, buttons: buttons.map(({ it }) => it as Button) } }
 }
 
 const NAMES: Record<string, string> = { boolean: 'true or false', array: 'a list', integer: 'a number', string: 'a word' }

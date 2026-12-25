@@ -29,7 +29,11 @@ git clone https://github.com/pavedroads/org && cd org
 node programs/check.ts          # are all lists and settings right?
 ```
 
-Now write `leila: engineer` a second time into a team, or a guest for 45 days, and run it again. It names the line and what to do.
+Now break something and run it again. It names the file, the line and what to do:
+
+- write `  leila-haddad: engineer` a second time below the members in `teams/checkout.yaml`
+- let a week of `rota.yaml` begin on a Tuesday: `2027-01-05: {first: leila-haddad, second: elin-berg}`
+- hide a repository in `repositories.yaml`: `images: {team: platform, visibility: private}`
 
 ```sh
 npm ci && npm test              # both programs against a stand-in for GitHub, in a few seconds
@@ -44,14 +48,17 @@ Two programs compare GitHub with these files, after every merge and once an hour
 | [`people.yml`](.github/workflows/people.yml) | `org-admin` | people, teams, repositories, boards, wikis |
 | [`settings.yml`](.github/workflows/settings.yml) | `org-settings` | the organisation, Actions, the guards against flaws and lost keys, the rules |
 
-Both say what differs before they change anything. No call that deletes a repository, a board or a team is on their lists. The first one takes nobody out when three people or half of a team would go at once, and asks Security instead. Everybody can read their runs, so they name nobody who does not stand in our files.
+Both say what differs before they change anything. No call that deletes a repository, a board or a team is on their lists. The first one takes nobody out when three people or half of a team would go at once, and asks Security instead. A repository that somebody deleted is told, and never made again as an empty one. Everybody can read their runs, and what they keep for the next one, so they name nobody who does not stand in our files.
 
 An owner can run them by hand, and without `--write` they only look:
 
 ```sh
-GH_TOKEN=… npm run people
-GH_TOKEN=… npm run settings
+export GH_TOKEN=$(gh auth token)
+npm run people            # needs an owner of the organisation, signed in with gh
+npm run settings          # needs the right admin:org too: gh auth refresh --scopes admin:org
 ```
+
+To change something by hand, see [The check has stopped](docs/the-check-has-stopped.md#an-owner-by-hand).
 
 There are no releases here: what stands on `main` is what holds.
 

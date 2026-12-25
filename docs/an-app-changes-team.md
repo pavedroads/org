@@ -9,4 +9,4 @@ Then, by hand:
 - Take the cards off the old team's board. No program touches the cards of a team.
 - Look into `rota.yaml`: does the new team know what to do when the app calls at night?
 
-**An app ends.** Write the day into the long form: `refunds: {team: checkout, retired: 2027-03-31}`. Everybody can still read it and nobody can change it. Never take the line out, because a name is given once.
+**An app ends.** On its last day write that day into the long form: `refunds: {team: checkout, retired: 2026-12-25}`. With the merge everybody can still read it and nobody can change it, so the check refuses a day that has not come yet. Never take the line out, because a name is given once.

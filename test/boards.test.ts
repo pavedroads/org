@@ -5,9 +5,15 @@ import type { StandIn } from './github.ts'
 
 const boardOf = (hub: StandIn, title: string) => hub.boards.find(board => board.title === title)!
 const LATER = '2099-01-01T00:00:00.000Z'
+/** An issue between two runs: after the look of the last one, and before the next one begins. */
+async function justNow(hub: StandIn, repo: string, login: string) {
+  const issue = hub.issue(repo, login, { created_at: new Date(Date.now() + 1).toISOString() })
+  await new Promise(done => setTimeout(done, 5))
+  return issue
+}
 
 test('Sofia makes a team', async () => {
-  const { hub, before } = await settled({ 'teams/merchants.yaml': null, 'repositories.yaml': FILES['repositories.yaml']!.replace('merchant-app: merchants\n', '') })
+  const { hub, before } = await settled({ 'teams/merchants.yaml': null, 'repositories.yaml': FILES['repositories.yaml']!.replace('merchant-app: merchants\n', '').replace('team-merchants: merchants\n', '') })
   hub.repos.delete('merchant-app')
   hub.repo('merchant-app', { commits: ['Initial commit', 'First files'] })
   const after = await run(hub, folderWith(), { before: before.seen })
@@ -69,6 +75,26 @@ test('Ines asks Checkout', async () => {
   assert.deepEqual(boardOf(hub, 'Checkout').cards, [])
 })
 
+test('a card that the team took off stays away, also while something else fails', async () => {
+  const { hub, before } = await settled(), files = { 'repositories.yaml': `${FILES['repositories.yaml']}new-app: checkout\n` }, cards = boardOf(hub, 'Checkout').cards
+  const issue = await justNow(hub, 'team-checkout', 'ines-carvalho'), one = await run(hub, folderWith(files), { before: before.seen })
+  assert.equal(one.failed.length, 1, 'the new app waits for its first files')
+  assert.deepEqual(cards.splice(0), [issue.node_id])
+  const two = await run(hub, folderWith(files), { before: one.seen })
+  assert.ok((await run(hub, folderWith(files), { before: two.seen })).failed.length)
+  assert.deepEqual(cards, [])
+})
+
+test('a card that did not go in is tried again', async () => {
+  const { hub, before } = await settled(), issue = await justNow(hub, 'refunds', 'leila-haddad')
+  const real = hub.fetch, broken: typeof hub.fetch = async (input, init) => String(init?.body).includes('AddCard') ? new Response('{"data": null, "errors": [{"message": "Something went wrong"}]}') : real(input, init)
+  const one = await run(hub, folderWith(), { before: before.seen, fetch: broken })
+  assert.equal(one.failed.length, 1)
+  const two = await run(hub, folderWith(), { before: one.seen })
+  assert.deepEqual(boardOf(hub, 'Checkout').cards, [issue.node_id])
+  assert.ok(two.good, two.said.join('\n'))
+})
+
 test('Two that stay away', async () => {
   const { hub, before } = await settled()
   hub.person(99, 'a-stranger')
@@ -88,7 +114,7 @@ test('an issue of one of our Apps lands in Inbox', async () => {
 
 test('Merchants ends', async () => {
   const { hub, before } = await settled()
-  const ended = { 'teams/merchants.yaml': null, 'repositories.yaml': `${FILES['repositories.yaml']!.replace('merchant-app: merchants', 'merchant-app: checkout')}team-merchants: {team: merchants, retired: 2026-12-25}\n` }
+  const ended = { 'teams/merchants.yaml': null, 'repositories.yaml': FILES['repositories.yaml']!.replace('merchant-app: merchants', 'merchant-app: checkout').replace('team-merchants: merchants', 'team-merchants: {team: merchants, retired: 2026-12-25}') }
   const board = boardOf(hub, 'Merchants')
   board.cards.push('I_1')
   const after = await run(hub, folderWith(ended), { before: before.seen })

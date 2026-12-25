@@ -24,7 +24,7 @@ A setting of GitHub SHALL be changed in `org/settings/` and nowhere else, in Git
 
 ### Requirement: Buttons and GitHub's own log are looked at
 
-Seventeen settings have only a button. `buttons.yaml` SHALL name each, the value we want, and who looks: the hourly check (nine of them) or Security every month (eight). The check SHALL fetch each of our images without a sign-in, to see whether strangers can. Once a month an owner SHALL bring GitHub's own log of who did what into our store of lines (`clusters/signals`), because no program can read it on the Free plan.
+Some settings have only a button. `buttons.yaml` SHALL name each, the value we want, and who looks: the hourly check (nine of them) or Security every month. The check SHALL fetch each of our images without a sign-in, to see whether strangers can. Once a month an owner SHALL bring GitHub's own log of who did what into our store of lines (`clusters/signals`), because no program can read it on the Free plan.
 
 #### Scenario: The second factor is off
 - **WHEN** an owner switches off the second factor for everybody

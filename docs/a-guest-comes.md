@@ -8,6 +8,6 @@ A guest looks and changes nothing. An auditor is one.
    - in `guests.yaml`: `their-name: {reason: yearly audit, until: 2027-01-20}`
 3. Two of us agree, one of them from Security.
 
-The last day is at most 30 days away, and it still counts. The day after, they are out, and nobody has to do anything. Do they need longer? Write a new day, and two people agree again.
+The last day is at most 30 days away, and it still counts. The day after, the first run of `people.yml` takes them out of the organisation, and nobody has to do anything. Do they need longer? Write a new day, and two people agree again.
 
-Take both lines out when they have gone.
+Take both lines out when they have gone, in one pull request. With the number alone GitHub would invite them again, so the check asks for both.

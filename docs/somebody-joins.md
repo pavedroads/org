@@ -13,6 +13,6 @@ You need: the name of their account on GitHub, and a yes from an approver of the
 3. **Read what stands below the pull request.** It has to be two things: the invitation, and the team.
 4. **After the merge** GitHub writes to them within a minute. A minute after their yes they can work.
 
-No answer after 7 days? Then the invitation is over, and the run of `people.yml` says so. Ask Pave to send it again, or let an owner start it with `inviteAgain`.
+No answer after 7 days? Then the invitation is over, and the run of `people.yml` says so. An owner sends a new one, [by hand](the-check-has-stopped.md#an-owner-by-hand): `--invite-again THEIR-NAME`.
 
 Somebody who is here already and joins one more team needs only the line in that team.

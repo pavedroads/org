@@ -3,9 +3,9 @@ import { spawnSync } from 'node:child_process'
 import { readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { readAll } from '../programs/people.ts'
+import { forEverybody, readAll } from '../programs/people.ts'
 import { rulesFor, stands } from '../programs/rules.ts'
-import { FILES, folderWith, github, newFolder, run, settled, TODAY } from './company.ts'
+import { FILES, folderWith, github, inTeam, newFolder, run, settled, TODAY } from './company.ts'
 
 const repositories = FILES['repositories.yaml']!
 
@@ -16,7 +16,7 @@ test('A repository made with a click', async () => {
   const after = await run(hub, folderWith(), { before: before.seen })
   assert.equal(after.good, false)
   assert.equal(after.notes.filter(note => note.to === 'security' && note.say.includes('has no line in repositories.yaml')).length, 2)
-  assert.ok(after.details.includes('a-secret-thing has no line in repositories.yaml.'))
+  assert.ok(after.details.includes('For Security: a-secret-thing has no line in repositories.yaml.'))
   assert.ok(!after.said.join('\n').includes('a-secret-thing'))
   assert.equal(hub.repos.get('made-by-hand')!.teams.size, 0)
   assert.ok(!hub.done.some(line => line.includes('made-by-hand')), 'it is left alone')
@@ -121,6 +121,83 @@ test('refunds ends', async () => {
   await run(hub, folderWith(files), { before: after.seen })
   assert.deepEqual(hub.done, [])
   assert.ok(hub.repos.has('refunds'), 'nothing is ever deleted')
+})
+
+test('An owner deletes a repository: no empty one takes its place, and Security hears of it until it is back', async () => {
+  const { hub, before } = await settled(), wiki = hub.repos.get('team-checkout')!, app = hub.repos.get('refunds')!
+  hub.repos.delete('team-checkout')
+  hub.repos.delete('refunds')
+  let last = before
+  for (const turn of ['first', 'second']) {
+    last = await run(hub, folderWith(), { before: last.seen })
+    assert.equal(last.good, false, turn)
+    for (const name of ['team-checkout', 'refunds']) assert.ok(last.details.some(line => line.startsWith(`For Security: ${name} was on GitHub, and is not there any more.`)), `${turn}: ${name}`)
+    assert.ok(!hub.repos.has('refunds') && !hub.repos.has('team-checkout'), `${turn}: an empty one would hide the loss`)
+  }
+  // An owner brings both back, without the right of the team. The next run gives it again.
+  wiki.teams.clear()
+  hub.repos.set('team-checkout', wiki).set('refunds', app)
+  const back = await run(hub, folderWith(), { before: last.seen })
+  assert.ok(back.good, back.said.join('\n'))
+  assert.deepEqual(Object.fromEntries(wiki.teams), { checkout: 'push', 'checkout-product': 'push' })
+})
+
+test('An owner gives a repository another name with a click: nothing takes over the old address', async () => {
+  const { hub, before } = await settled(), it = hub.repos.get('refunds')!
+  hub.repos.delete('refunds')
+  hub.repos.set('refunds-old', Object.assign(it, { name: 'refunds-old' }))
+  const after = await run(hub, folderWith(), { before: before.seen })
+  assert.equal(after.good, false)
+  assert.ok(!hub.repos.has('refunds'))
+  assert.ok(after.said.some(line => line.includes('refunds was on GitHub, and is not there any more')))
+})
+
+test('one that has ended and was deleted is told once', async () => {
+  const files = { 'repositories.yaml': repositories.replace('refunds: checkout', 'refunds: {team: checkout, retired: 2026-12-25}') }, { hub, before } = await settled(files)
+  hub.repos.delete('refunds')
+  const told = await run(hub, folderWith(files), { before: before.seen })
+  assert.equal(told.good, false)
+  assert.ok(told.said.some(line => line.includes('refunds has ended, and should still be there to read')))
+  assert.ok((await run(hub, folderWith(files), { before: forEverybody(told.seen, folderWith(files)) })).good)
+})
+
+test('A team gets a new name: its wiki, its board and its people go along, and nothing is made a second time', async () => {
+  const { hub, before } = await settled(), board = hub.boards.find(one => one.title === 'Settlement')!
+  hub.repos.get('team-settlement')!.commits.push('a page of the team')
+  const books = { 'teams/settlement.yaml': null, 'teams/books.yaml': FILES['teams/settlement.yaml']!.replace('name: settlement', 'name: books\nwas: settlement') }
+  for (const line of ['team-settlement: settlement', 'team-books: books']) {
+    const folder = folderWith({ ...books, 'repositories.yaml': repositories.replace('team-settlement: settlement', line) }), after = await run(hub, folder, { before: before.seen })
+    assert.ok(after.good, after.said.join('\n'))
+    assert.ok(!hub.done.includes('POST /orgs/pavedroads/repos'), line)
+    assert.ok(!hub.repos.has('team-settlement'), line)
+    assert.deepEqual(hub.repos.get('team-books')!.commits, ['Initial commit', 'a page of the team'])
+    assert.match(hub.repos.get('team-books')!.description, /^Books: Keeps the books\./)
+    assert.deepEqual(Object.fromEntries(hub.repos.get('team-books')!.teams), { books: 'push' })
+    assert.deepEqual([board.title, inTeam(hub, 'books').length, hub.boards.length], ['Books', 3, 6])
+    const next = await run(hub, folder, { before: after.seen })
+    assert.ok(next.said.includes('Nothing to change: GitHub is as the files say.'), next.said.join('\n'))
+  }
+})
+
+test('a wiki that was gone before its team got a new name is not made again either', async () => {
+  const { hub, before } = await settled()
+  hub.repos.delete('team-settlement')
+  const after = await run(hub, folderWith({ 'teams/settlement.yaml': null, 'teams/books.yaml': FILES['teams/settlement.yaml']!.replace('name: settlement', 'name: books\nwas: settlement') }), { before: before.seen })
+  assert.ok(after.said.some(line => line.includes('team-settlement was on GitHub, and is not there any more')))
+  assert.ok(!hub.repos.has('team-books'))
+})
+
+test('nothing is left of the last look: nobody loses anything, no repository is made, and the run ends badly', async () => {
+  const { hub } = await settled()
+  hub.repos.delete('refunds')
+  const files = { 'teams/checkout.yaml': FILES['teams/checkout.yaml']!.replace('  leila-haddad: engineer\n', '') }, blind = await run(hub, folderWith(files), { lost: true })
+  assert.equal(blind.good, false)
+  assert.ok(blind.said.some(line => line.includes('Nothing is left of what the last run saw')))
+  assert.ok(inTeam(hub, 'checkout').includes('leila-haddad') && !hub.repos.has('refunds'))
+  // The next one knows again what was there.
+  const next = await run(hub, folderWith(files), { before: blind.seen })
+  assert.ok(!inTeam(hub, 'checkout').includes('leila-haddad') && !hub.repos.has('refunds'))
+  assert.ok(next.said.some(line => line.includes('refunds was on GitHub, and is not there any more')))
 })
 
 test('in deployments only Pave writes', async () => {

@@ -160,6 +160,18 @@ test('a security file with a line missing is refused', () => {
   assert.deepEqual(mistakes('security.yaml', text => text.replace(/ {4}secret_scanning_push_protection.*\n/, '')), ['security.yaml:2: secret_scanning_push_protection is missing in every-repository. GitHub would switch it off, so write down what it should be.'])
 })
 
+test('a wrong word in buttons.yaml or apps.yaml would end the hourly look, so it is refused', () => {
+  const line = readFileSync(join(import.meta.dirname, '../settings/buttons.yaml'), 'utf8').split('\n').findIndex(one => one.startsWith('- what: Two-factor sign-in')) + 1
+  assert.equal(mistakes('buttons.yaml', text => text.replace('field: {two_factor', 'feild: {two_factor'))[0], `buttons.yaml:${line}: feild is no word of this file. Did you mean field?`)
+  assert.deepEqual(mistakes('buttons.yaml', text => text.replace('two_factor_requirement_enabled', 'two_factor_requirement_enable')), [`buttons.yaml:${line}: The check does not know how to look at two_factor_requirement_enable. Did you mean two_factor_requirement_enabled?`])
+  assert.match(mistakes('buttons.yaml', text => text.replace(/ {2}field: \{two_factor.*\n/, ''))[0]!, /The check needs something to look at here/)
+  assert.match(mistakes('buttons.yaml', text => text.replace('look: tokens', 'look: token'))[0]!, /how to look at token. Did you mean tokens\?/)
+  assert.match(mistakes('buttons.yaml', text => text.replace('seenBy: the hourly check', 'seenBy: the program'))[0]!, /seenBy is "the hourly check" or "Security, monthly"/)
+  assert.deepEqual(mistakes('buttons.yaml', text => text.replace(/- what: Installed Apps(.*\n){5}/, '')), ['buttons.yaml:1: The line for apps is missing. Without it nobody looks at it any more.'])
+  for (const file of ['buttons.yaml', 'apps.yaml']) assert.deepEqual(mistakes(file, () => ''), [`${file}:1: This file is a list, and nothing stands in it. Then nobody looks at any of it.`])
+  assert.match(mistakes('apps.yaml', text => text.replace('  sits: everywhere', '  sit: everywhere')).join('\n'), /sit is no word of this file. Did you mean sits\?\napps.yaml:\d+: sits is missing here/)
+})
+
 test('a start that strangers could use is refused', () => {
   for (const start of ['issue_comment', 'issues', 'pull_request_target', 'workflow_run']) assert.match(mistakes('actions.yaml', text => text.replace('starts: [push,', `starts: [push, ${start},`))[0]!, new RegExp(`${start} may never start a workflow`))
 })

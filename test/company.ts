@@ -2,7 +2,7 @@
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { isList, readOrg, readYaml } from '../programs/files.ts'
+import { DOORS, isList, readOrg, readYaml } from '../programs/files.ts'
 import { people, type Options, type Result } from '../programs/people.ts'
 import { StandIn } from './github.ts'
 
@@ -17,8 +17,9 @@ export const FILES: Record<string, string> = {
   'accounts.yaml': Object.entries(NUMBERS).map(([name, number]) => `${name}: ${number}\n`).join(''),
   'guests.yaml': '# nobody\n',
   'rota.yaml': '2026-12-21: {first: chloe-dubois, second: elin-berg}\n2026-12-28: {first: yuki-tanaka, second: mateo-ruiz}\n',
-  'strong-accounts.yaml': 'github: {platform: tom-okafor, security: amara-mensah}\n',
-  'repositories.yaml': 'org: security\nrefunds: checkout\npayouts: settlement\nmerchant-app: merchants\ndeployments: platform\n',
+  'strong-accounts.yaml': DOORS.map(door => `${door}: {platform: tom-okafor, security: amara-mensah}\n`).join(''),
+  // Like ours, with a line for each wiki.
+  'repositories.yaml': 'org: security\nrefunds: checkout\npayouts: settlement\nmerchant-app: merchants\ndeployments: platform\n' + ['checkout', 'merchants', 'platform', 'security', 'settlement'].map(name => `team-${name}: ${name}\n`).join(''),
   'teams/checkout.yaml': team('checkout', 'Takes payments', 'sofia-marques: approver, yuki-tanaka: approver, leila-haddad: engineer, owen-price: engineer, ben-whitfield: product'),
   'teams/settlement.yaml': team('settlement', 'Keeps the books', 'marta-nowak: approver, ravi-shah: approver, chloe-dubois: engineer'),
   'teams/merchants.yaml': team('merchants', 'Looks after the businesses we serve', 'ines-carvalho: approver'),
