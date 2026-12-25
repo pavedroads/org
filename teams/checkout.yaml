@@ -10,4 +10,5 @@ members:
   sofia-marques: {role: approver, playedBy: u-ways}
   yuki-tanaka: approver
   leila-haddad: engineer
+  owen-price: engineer
   ben-whitfield: product
