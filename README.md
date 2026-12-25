@@ -59,4 +59,6 @@ There are no releases here: what stands on `main` is what holds.
 
 [Why and what](openspec/changes/run-the-organisation/proposal.md), [how](openspec/changes/run-the-organisation/design.md), [what is done and what is not](openspec/changes/run-the-organisation/tasks.md). The text was written first, and it is what we build against.
 
+**What to do when** somebody joins or leaves, a run is red, or a board is gone: [`docs/`](docs/README.md).
+
 This repository belongs to Security. It is one of several that make up [Paved Roads](https://github.com/pavedroads), a small and complete example of a developer platform. Licence: [MIT](LICENSE).
