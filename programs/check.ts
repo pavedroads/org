@@ -9,7 +9,8 @@ import { comparedWithBefore, readOrg, type Problem } from './files.ts'
 import { readAll } from './people.ts'
 import { readSettings } from './settings-files.ts'
 
-/** Pages of the handbook, for whoever does not know what to do. */
+/** Pages of the handbook, for whoever does not know what to do. Nobody owns pavedroads.dev yet, so this is the address that opens: the same as in settings/organization.yaml. */
+const handbook = 'https://pavedroads.github.io/handbook'
 const PAGES: Record<string, string> = { 'repositories.yaml': 'name-is-taken', default: 'not-a-word' }
 
 export function check(folder: string, before?: string, today = new Date().toISOString().slice(0, 10)): Problem[] {
@@ -19,7 +20,7 @@ export function check(folder: string, before?: string, today = new Date().toISOS
   return problems
 }
 
-export const pageOf = (problem: Problem): string => `https://pavedroads.dev/no/${problem.text.includes('A name') || problem.text.includes('given once') ? PAGES['repositories.yaml'] : PAGES.default}/`
+export const pageOf = (problem: Problem): string => `${handbook}/no/${problem.text.includes('A name') || problem.text.includes('given once') ? PAGES['repositories.yaml'] : PAGES.default}/`
 
 if (import.meta.main) {
   const { values } = parseArgs({ options: { before: { type: 'string' }, folder: { type: 'string', default: '.' } } })

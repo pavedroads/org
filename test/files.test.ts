@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { check } from '../programs/check.ts'
+import { check, pageOf } from '../programs/check.ts'
 import { comparedWithBefore, DOORS, readOrg } from '../programs/files.ts'
 import { FILES, folderWith, TODAY, type Files } from './company.ts'
 
@@ -85,6 +85,12 @@ test('the check compares with how it was, and nobody plays a real person', () =>
   assert.deepEqual(check(folderWith(gone), undefined, TODAY), [])
   assert.match(check(folderWith(gone), folderWith(), TODAY).map(one => one.text).join(), /^The line of refunds is gone/)
   only({ 'teams/checkout.yaml': FILES['teams/checkout.yaml']!.replace('leila-haddad: engineer', 'leila-haddad: {role: engineer, playedBy: priya-nair}') }, 'teams/checkout.yaml:11:', /leila-haddad is a real person, so nobody can play them/)
+})
+
+test('a no leads to a page of the handbook, at the address that opens', () => {
+  const no = (text: string) => pageOf({ file: 'repositories.yaml', line: 1, text, stops: true })
+  assert.equal(no('A name is given once.'), 'https://pavedroads.github.io/handbook/no/name-is-taken/')
+  assert.equal(no('This word does not exist.'), 'https://pavedroads.github.io/handbook/no/not-a-word/')
 })
 
 test('every file in teams/ is read, or refused', () => {
