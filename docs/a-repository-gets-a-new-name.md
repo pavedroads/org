@@ -1,35 +1,49 @@
 # A repository gets a new name
 
-The repository of an app is called `app-<type>-<app>`. In `app-api-payments` lives the app `payments`, which was made as an `api`. The types are `api`, `web`, `worker`, `job`, and `custom` for an app that fits none of the four. A new app gets such a repository from its first day.
+The name of a repository says whose it is. `platform-pave` and `security-guardrails` belong to Platform and Security, `product-api-payments` holds the app `payments` of a product team, and `team-checkout` is the wiki of Checkout. `.github`, `handbook`, `org` and `specs` have nothing in front: others ask for them by name, so they keep theirs.
 
-The app keeps its name, and it keeps the type it was made as. So a repository gets a new name once: from the form of before to this one. Nobody clicks it on GitHub. Somebody changes one line, and the App `org-admin` does the rest.
+For an app the word in the middle is what it was made as: `api`, `web`, `worker`, `job`, or `custom` for one that fits none of the four. It keeps that type and its own name for good. A new app gets such a repository from its first day. The check refuses a line such as `loyalty: merchants`, and shows the one to write.
 
-All six apps of ours have theirs since 25 December 2026. So the check refuses a line with the name of an app alone, such as `loyalty: merchants`, and shows the one to write.
+So a repository gets a new name only when we change what stands in front, for all of them at once. All sixteen of ours have theirs since 25 December 2026. Nobody clicks it on GitHub. Somebody changes the lines, and the App `org-admin` does the rest.
 
 ## One line
 
-In `repositories.yaml`:
+The words in `specs` say what stands in front, and what stood there before. They change first, and the check here takes them from there. Then, in `repositories.yaml`:
 
 ```yaml
-payments: checkout                                    # before
-app-api-payments: {team: checkout, was: payments}     # after
+old-name: checkout                                       # before
+product-api-payments: {team: checkout, was: old-name}    # the change that gives the new name
+product-api-payments: checkout                           # the change after it
 ```
 
-1. Look into `.github/workflows` of the app: it has to call `app.yml` in v1.1.0 or a newer one, and that build has ended. An older one looks for its image by the name of the repository, so it can end red for good when the name changes in the middle.
-2. Change the line. Does a list in `settings/rules/where.yaml` say `payments`? Write the new name there too. The check says so when you forget it.
-3. One person from Security agrees. Below the pull request stands `payments is called app-api-payments from now on`, and nothing else about this repository.
+1. Wait until the last build on `main` of that repository has ended.
+2. Change the line. Does a list in `settings/rules/where.yaml` say the old name? Write the new one there too. The check says so when you forget it.
+3. One person from Security agrees. Below the pull request stands `old-name is called product-api-payments from now on`, and nothing else about this repository.
 4. After the merge it takes about a minute.
+5. When all our programs run with the new words, take `was` out. Nobody asks this list for an old name then: `namesOf` in `specs` knows every name that the repository of an app has had, because images from before carry them.
 
-`was` stays in the line for good. GitHub leads the old name on only [as long as nobody else has it](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository), so no other line can take it. And images from before carry it.
+Never make a new repository with an old name. GitHub leads that name on only [as long as nobody else has it](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
 
-**A repository that comes from elsewhere** has no line yet, so it has no name from before here either. The owner who brings it in calls it `app-api-reports` at once. Then comes its line, `app-api-reports: merchants`, and its team gets in. The code stays as it is.
+**A repository that comes from elsewhere** has no line yet, so it has no name from before here either. The owner who brings it in calls it `product-api-reports` at once. Then comes its line, `product-api-reports: merchants`, and its team gets in. The code stays as it is.
+
+## One of our own
+
+The line is the same, `platform-pave: {team: platform, was: old-name}`. What is different: others call these repositories, trust them, or check what they signed, and there GitHub leads nobody on. So the order counts:
+
+1. **`specs`.** Every program of ours takes the new words. With the ones from before a program takes `platform-pave` for an app.
+2. **The shared build, still under its old name.** A new version of it knows the new names, and Security adds that version to `build-versions.yaml`. Afterwards it would be too late: our own checks can't start any more until they call the new version.
+3. **Whoever checks signatures** gets the new signer beside the one of before: the last check in each cluster, the approval page and Pave.
+4. **The line.** The merge gives GitHub the new name within a minute.
+5. **Whoever calls something in it** names the new place, such as `pavedroads/platform-workflows/.github/workflows/repository.yml@v1.3.0`. Until then no check starts there, and the run says `startup_failure`.
+6. **An App that trusts a workflow in it.** An owner writes the new name into that rule, on the page of the App on GitHub, and `settings/apps.yaml` says it too. Until then the App opens nothing for this workflow.
+7. **New signatures.** Each one names the repository it was made in. So `platform-images` signs every copy once more, Porthos looks at every image once more, and our own programs are built anew.
 
 ## What goes on by itself
 
 | | |
 |---|---|
 | Links to code, issues, pull requests and versions | GitHub leads them on |
-| `git pull` and `git push` in a clone from before | go on too. The new name for your clone: `git remote set-url origin https://github.com/pavedroads/app-api-payments` |
+| `git pull` and `git push` in a clone from before | go on too. The new name for your clone: `git remote set-url origin https://github.com/pavedroads/product-api-payments` |
 | Calls to GitHub's API with the old name | GitHub leads them on |
 | Commits, issues, versions, rules, the rights of the team, cards on boards | stay with the repository. The next run compares rules and rights with our files |
 | The app: its address, its environments, what runs | goes by the name of the app, and that stays |
@@ -38,16 +52,16 @@ app-api-payments: {team: checkout, was: payments}     # after
 
 | | |
 |---|---|
-| Images from before | stay where they are, at `ghcr.io/pavedroads/payments`. The next build puts its image at `ghcr.io/pavedroads/app-api-payments` |
+| Images from before | stay where they are, under the old name. The next build puts its image at `ghcr.io/pavedroads/product-api-payments` |
 | The page of an old version | says the old name in its command, and that is right: the certificate of that image says it too |
-| An action or a shared workflow in the repository | GitHub [does not lead on](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations) whoever calls it. So our own tools keep their names, and the check refuses `was` there |
+| An action or a shared workflow in the repository | GitHub [does not lead on](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations) whoever calls it. No app has one, but our own do: [One of our own](#one-of-our-own) |
 | A site on GitHub Pages | its address has the name of the repository in it, and the old one ends. No app of ours has one |
 | An app that has ended | its repository is read-only, so it keeps its name |
 | Texts that name the repository | links lead on, but the words get old. Look for them in the handbook, in the wiki of the team and in the README |
 
 ## Going back
 
-No line does that. The check refuses each change that takes the new name away, because images and links carry it by then. Every program of ours knows both names, so whatever is wrong is mended under the new one.
+No line does that. The check refuses the old name, because images and links carry the new one by then. Our programs know both, so whatever is wrong is mended under the new one.
 
 If the name itself has to go back all the same, the line stays as it is, and an owner gives the old name back by hand: the page of the repository, Settings, "Repository name". The app runs on. `people.yml` is red each hour until the new name is there again, because it can't know whether that repository is still ours.
 
@@ -55,7 +69,8 @@ If the name itself has to go back all the same, the line stays as it is, and an 
 
 The repository gets no name, no team and no person until somebody has looked. Only the rules go on: when both names are there, `settings.yml` looks after the one with the new name.
 
-- **"payments and app-api-payments are both on GitHub".** Somebody made a second one. Ours is the one with the commits and the issues. An owner looks at what is in the other one, and deletes it. If that one was called `app-api-payments`, the owner then gives ours this name by hand: its page, Settings, "Repository name".
-- **"app-api-payments is gone from GitHub, and payments is there again and may be another one".** Is it ours, and somebody gave it the old name back? Then an owner gives it the new one by hand, too. Is it another one? Then ours was deleted: [A board or a repository is gone](a-board-or-a-repository-is-gone.md).
-- **"payments is read-only on GitHub, so it can't be called app-api-payments".** The app has ended: write its line as it was. It has not: an owner opens the repository again, and the next run gives it the name.
-- **"Neither app-api-payments nor payments is on GitHub any more".** See [A board or a repository is gone](a-board-or-a-repository-is-gone.md).
+- **"old-name is still called so on GitHub, so the line of product-api-payments needs was: old-name".** Somebody took `was` out before GitHub had the new name. Write it back, and the next run gives the name. No program makes an empty repository in its place.
+- **"old-name and product-api-payments are both on GitHub".** Somebody made a second one. Ours is the one with the commits and the issues. An owner looks at what is in the other one, and deletes it. If that one was called `product-api-payments`, the owner then gives ours this name by hand: its page, Settings, "Repository name".
+- **"product-api-payments is gone from GitHub, and old-name is there again and may be another one".** Is it ours, and somebody gave it the old name back? Then an owner gives it the new one by hand, too. Is it another one? Then ours was deleted: [A board or a repository is gone](a-board-or-a-repository-is-gone.md).
+- **"old-name is read-only on GitHub, so it can't be called product-api-payments".** The app has ended: write its line as it was. It has not: an owner opens the repository again, and the next run gives it the name.
+- **"Neither product-api-payments nor old-name is on GitHub any more".** See [A board or a repository is gone](a-board-or-a-repository-is-gone.md).

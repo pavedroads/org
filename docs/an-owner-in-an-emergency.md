@@ -1,6 +1,6 @@
 # Something has to go in, and nobody can say yes
 
-GitHub merges in our apps and in `deployments` only what our own page let in, and nobody gets around that, owners neither. So what if that page is gone, or its people are?
+GitHub merges in our apps and in `platform-deployments` only what our own page let in, and nobody gets around that, owners neither. So what if that page is gone, or its people are?
 
 ## First: does it have to?
 
@@ -25,7 +25,7 @@ It is for one case: the approval machine is broken, and what mends it can't get 
 |---|---|---|
 | GitHub's own log | who switched the rule off, who switched it on, and when. Nobody can change it | at once |
 | `settings.yml` here | puts the rule back by itself, and Security reads in Pave what was different | within the hour, as long as Pave runs, because Pave starts it. GitHub's own timer is the second way in, and comes hours late or not at all. It says nothing when the rule is back before it looks |
-| the look from outside | "a commit came past us", for `org` and `guardrails`: who may do what, and what nobody may. The old files count until somebody has read the new ones | within minutes |
+| the look from outside | "a commit came past us", for `org` and `security-guardrails`: who may do what, and what nobody may. The old files count until somebody has read the new ones | within minutes |
 | the permit for production | none for a version that holds such a commit: "Nobody else has read the change" | at the next release |
 
 So nothing that came in this way gets into production by itself, and nobody can say later that it did not happen.

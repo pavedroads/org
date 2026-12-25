@@ -36,7 +36,7 @@ Within the hour the check SHALL put back a board's name, the team's right to wri
 
 ### Requirement: Our issues land in Inbox, a stranger's waits
 
-An issue that one of us or one of our Apps opens in a repository of the team SHALL stand in Inbox within the hour. An alarm never does (`clusters/alarms`), because boards are public. A stranger's issue SHALL become a card only when the team puts it there. A card that the team removed stays away.
+An issue that one of us or one of our Apps opens in a repository of the team SHALL stand in Inbox within the hour. An alarm never does (`platform-clusters/alarms`), because boards are public. A stranger's issue SHALL become a card only when the team puts it there. A card that the team removed stays away.
 
 #### Scenario: Ines asks Checkout
 - **WHEN** Ines opens an issue in `team-checkout`: can a café pay back in cash?
@@ -60,7 +60,7 @@ When a team ends, its board SHALL be closed with all its cards. No program of ou
 
 ### Requirement: A copy leaves GitHub every night
 
-Every night the fields, views and cards of all boards, and all repositories, SHALL be copied to our own side (`clusters/three-clusters`). On the way nobody else SHALL be able to open a copy: not all of it is public.
+Every night the fields, views and cards of all boards, and all repositories, SHALL be copied to our own side (`platform-clusters/three-clusters`). On the way nobody else SHALL be able to open a copy: not all of it is public.
 
 #### Scenario: An owner deletes a board
 - **WHEN** an owner deletes Checkout's board

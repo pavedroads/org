@@ -38,7 +38,7 @@ What a merge brings is not on GitHub yet when the run after it looks. That SHALL
 
 ### Requirement: Buttons and GitHub's own log are looked at
 
-Some settings have only a button. `buttons.yaml` SHALL name each, the value we want, and who looks: the hourly check (nine of them) or Security every month. The check SHALL fetch each of our images without a sign-in, to see whether strangers can. Once a month an owner SHALL bring GitHub's own log of who did what into our store of lines (`clusters/signals`), because no program can read it on the Free plan.
+Some settings have only a button. `buttons.yaml` SHALL name each, the value we want, and who looks: the hourly check (nine of them) or Security every month. The check SHALL fetch each of our images without a sign-in, to see whether strangers can. Once a month an owner SHALL bring GitHub's own log of who did what into our store of lines (`platform-clusters/signals`), because no program can read it on the Free plan.
 
 #### Scenario: The second factor is off
 - **WHEN** an owner switches off the second factor for everybody
@@ -63,7 +63,7 @@ Each public repository SHALL carry `main` (a pull request, and the check `approv
 
 ### Requirement: Few rights for each App
 
-`apps.yaml` SHALL name our six Apps, what each may do, and which workflow it trusts. Security SHALL hear of one that may do more. `org-admin`, `org-settings` and `porthos` SHALL have no key: each gets a token only for its workflow file, on `main`, for the starts named there. `sign-in`, for people (`pave/sign-in`), SHALL have no right at all and be open to everybody, so that somebody new can prove their account.
+`apps.yaml` SHALL name our six Apps, what each may do, and which workflow it trusts. Security SHALL hear of one that may do more. `org-admin`, `org-settings` and `porthos` SHALL have no key: each gets a token only for its workflow file, on `main`, for the starts named there. `sign-in`, for people (`platform-pave/sign-in`), SHALL have no right at all and be open to everybody, so that somebody new can prove their account.
 
 #### Scenario: A branch tries
 - **WHEN** a branch changes `people.yml`, and its run asks for the rights of `org-admin`

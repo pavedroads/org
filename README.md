@@ -12,7 +12,7 @@ A line in a file lets somebody in, moves them or lets them go. A team gets its b
 |---|---|
 | [`teams/`](teams) | who is in which team, with which role |
 | [`accounts.yaml`](accounts.yaml) | the number of each real account, so nobody gets in under an old name |
-| [`repositories.yaml`](repositories.yaml) | which team answers for which repository, and what it was called before |
+| [`repositories.yaml`](repositories.yaml) | which team answers for which repository |
 | [`guests.yaml`](guests.yaml) | who may look for up to 30 days |
 | [`rota.yaml`](rota.yaml) | who is on call, week by week |
 | [`strong-accounts.yaml`](strong-accounts.yaml) | the two accounts that open each strong door |
@@ -34,8 +34,8 @@ Now break something and run it again. It names the file, the line and what to do
 
 - write `  leila-haddad: engineer` a second time below the members in `teams/checkout.yaml`
 - let a week of `rota.yaml` begin on a Tuesday: `2027-01-05: {first: leila-haddad, second: elin-berg}`
-- hide a repository in `repositories.yaml`: `images: {team: platform, visibility: private}`
-- give an app a second repository there: `app-web-payments: checkout`
+- hide a repository in `repositories.yaml`: `platform-images: {team: platform, visibility: private}`
+- give an app a second repository there: `product-web-payments: checkout`
 
 ```sh
 npm ci && npm test              # both programs against a stand-in for GitHub, in a few seconds
