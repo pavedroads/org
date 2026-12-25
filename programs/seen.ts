@@ -1,5 +1,5 @@
 // What GitHub looks like now, as far as people.yml looks after it. Plain data: the check of a pull request reads the last one instead of asking GitHub.
-import { ORGANISATION, type Org } from './files.ts'
+import { namesOnGitHub, ORGANISATION, type Org } from './files.ts'
 import { GitHub, GitHubSaid } from './github.ts'
 import { STARTS } from './rules.ts'
 
@@ -23,6 +23,8 @@ export type SeenBoard = { node: string, number: number, title: string, closed: b
 export type SeenIssue = { node: string, repository: string, number: number }
 export type Seen = {
   at: string
+  cards?: string                       // the next run looks for new issues from here on. It stays where it is while a card did not go in
+  known?: string[]                     // every repository of ours that a run has seen, also one that is gone by now
   owners: number[]
   members: { login: string, number: number }[]
   invited: string[]                    // accounts with an invitation that waits
@@ -39,7 +41,7 @@ const O = `/orgs/${ORGANISATION}`
 export const OUR_APPS = ['pave', 'pave-approval', 'org-admin', 'org-settings', 'porthos'].map(name => `${ORGANISATION}-${name}[bot]`)
 type Account = { login: string, id: number }
 
-export async function look(github: GitHub, org: Org, fields: string[], columnsOf: number, since?: string): Promise<Seen> {
+export async function look(github: GitHub, org: Org, fields: string[], columnsOf: number, { known = [], since }: { known?: string[], since?: string | undefined } = {}): Promise<Seen> {
   const at = new Date().toISOString()
   const owners = await github.all<Account>(`${O}/members?role=admin`)
   const members = await github.all<Account>(`${O}/members`)
@@ -56,11 +58,12 @@ export async function look(github: GitHub, org: Org, fields: string[], columnsOf
     const waiting = (await github.all(`${path}/invitations`)).map(one => String(one.login ?? ''))
     return { slug: team.slug, node: team.node_id, description: team.description ?? '', people, waiting }
   }))
-  const all = await github.all(`${O}/repos?type=all`)
+  const all = await github.all(`${O}/repos?type=all`), called = namesOnGitHub(org), ours = all.filter(one => called.has(one.name))
   const isOwner = new Set(owners.map(owner => owner.id))
-  const repositories = await Promise.all(all.filter(one => org.repositories.has(one.name)).map(one => lookAt(github, one.name, fields, isOwner)))
+  const repositories = await Promise.all(ours.map(one => lookAt(github, one.name, fields, isOwner)))
   return {
     at,
+    known: [...new Set([...known, ...ours.map(one => String(one.name))])].sort(),
     owners: owners.map(owner => owner.id),
     members: members.map(({ login, id }) => ({ login, number: id })),
     invited: (await github.all(`${O}/invitations`)).map(one => String(one.login ?? '')),
@@ -68,7 +71,7 @@ export async function look(github: GitHub, org: Org, fields: string[], columnsOf
     names,
     teams,
     repositories,
-    others: all.filter(one => !org.repositories.has(one.name)).map(one => ({ name: one.name, private: one.private })),
+    others: all.filter(one => !called.has(one.name)).map(one => ({ name: one.name, private: one.private })),
     boards: await lookAtBoards(github, columnsOf),
     issues: since ? await newIssues(github, org, since) : []
   }

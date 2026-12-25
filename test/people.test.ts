@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { join } from 'node:path'
 import { test } from 'node:test'
-import { readOrg } from '../programs/files.ts'
-import { fromPave, withoutStrangers } from '../programs/people.ts'
+import { forEverybody, fromPave } from '../programs/people.ts'
 import { plan } from '../programs/plan.ts'
-import { FILES, folderWith, github, inTeam, run, settled } from './company.ts'
+import type { Seen } from '../programs/seen.ts'
+import { FILES, folderWith, github, inTeam, run, settled, type Files } from './company.ts'
 
 const teamFile = (name: string, from: string, to: string) => ({ [`teams/${name}.yaml`]: FILES[`teams/${name}.yaml`]!.replace(from, to) })
 
@@ -82,7 +84,7 @@ test('Owen joins Checkout', async () => {
   const ended = await run(hub, folder, { before: waits.seen })
   assert.ok(ended.said.some(line => line.includes('The invitation of owen-price ended after 7 days')))
   assert.ok(!hub.done.some(line => line.includes('invitations')))
-  await run(hub, folder, { before: waits.seen, fromPave: { again: ['owen-price'] } })
+  await run(hub, folder, { before: waits.seen, yes: { again: ['owen-price'] } })
   assert.ok(hub.done.some(line => line.includes('invitations')))
 })
 
@@ -128,12 +130,18 @@ test('whoever loses the number leaves the organisation', async () => {
   assert.ok(!hub.members.has(14))
 })
 
-test('with --keep-members nobody is put out of the organisation, and every right still ends', async () => {
+test('with --keep-members whoever has no line at all is left to an owner, every right still ends, and every run ends badly until it is done', async () => {
   const { hub, before } = await settled(), files = { ...teamFile('checkout', '  owen-price: engineer\n', ''), 'accounts.yaml': FILES['accounts.yaml']!.replace('owen-price: 14\n', '') }
   const after = await run(hub, folderWith(files), { before: before.seen, keepMembers: true })
   assert.ok(!inTeam(hub, 'checkout').includes('owen-price'))
   assert.ok(hub.members.has(14))
   assert.deepEqual(after.held.map(change => change.do.kind), ['put person out'])
+  assert.equal(after.good, false)
+  assert.ok(after.said.some(line => line.includes('1 account without a line is still in the organisation. An owner takes them out by hand')))
+  assert.ok(after.details.some(line => line.startsWith('For Security: Without a line, and still in the organisation: owen-price.')), 'Security reads who it is')
+  assert.ok(!after.said.join('\n').includes('owen-price is'), 'and strangers do not')
+  hub.members.delete(14)
+  assert.ok((await run(hub, folderWith(files), { before: after.seen, keepMembers: true })).good)
 })
 
 test('Three at once', async () => {
@@ -145,7 +153,7 @@ test('Three at once', async () => {
   assert.ok(stopped.said.some(line => line.includes('Nobody was taken out: 3 people would lose their access at once')))
   assert.ok(stopped.details.some(line => ['leila-haddad', 'owen-price', 'yuki-tanaka'].every(name => line.includes(name))), 'Security reads who and why')
   // Security agrees to all three, and exactly those go.
-  await run(hub, folder, { before: stopped.seen, fromPave: { goOn: ['yuki-tanaka', 'leila-haddad', 'owen-price'] } })
+  await run(hub, folder, { before: stopped.seen, yes: { goOn: ['yuki-tanaka', 'leila-haddad', 'owen-price'] } })
   assert.deepEqual(inTeam(hub, 'checkout'), ['sofia-marques'])
 })
 
@@ -219,10 +227,12 @@ test('a guest is a member in no team until the last day, and gone the day after'
   assert.deepEqual(hub.changes.find(change => change.path.endsWith('/invitations'))!.body, { invitee_id: 77, role: 'direct_member', team_ids: [] })
   hub.invitations.length = 0
   hub.members.set(77, 'member')
-  const last = await run(hub, folderWith(files), { before: invited.seen, today: '2027-01-20' })
+  // The way people.yml runs: --keep-members holds back only somebody without a line, and a guest has one.
+  const last = await run(hub, folderWith(files), { before: invited.seen, today: '2027-01-20', keepMembers: true })
   assert.ok(hub.members.has(77))
-  await run(hub, folderWith(files), { before: last.seen, today: '2027-01-21' })
+  const gone = await run(hub, folderWith(files), { before: last.seen, today: '2027-01-21', keepMembers: true })
   assert.ok(!hub.members.has(77))
+  assert.ok(gone.good, gone.said.join('\n'))
 })
 
 test('A third owner', async () => {
@@ -250,14 +260,54 @@ test('what a run keeps names nobody who is not in our files', async () => {
   hub.repos.get('refunds')!.people.set(99, 'admin')
   hub.invitations.push({ login: 'one-more' })
   hub.repo('hidden-thing', { private: true })
-  const { seen } = await run(hub, folderWith(), { write: false }), kept = JSON.stringify(withoutStrangers(seen, readOrg(folderWith()).org))
+  // Boards and teams that are none of ours: one of a member, and one with a name that says too much.
+  hub.board('Break-in at a customer', { creator: 'leila-haddad', shortDescription: 'who, and what they took' })
+  const theirs = hub.team('break-in-team', [99], 'Looks into the break-in. Board 1.')
+  hub.repos.get('refunds')!.teams.set(theirs.slug, 'push')
+  hub.users.set(13, 'a-new-name-of-leila')
+  hub.members.delete(13)
+  const { seen } = await run(hub, folderWith(), { write: false }), kept = JSON.stringify(forEverybody(seen, folderWith()))
   assert.ok(JSON.stringify(seen).includes('somebody-else'))
-  for (const word of ['somebody-else', 'one-more', 'hidden-thing']) assert.ok(!kept.includes(word), word)
+  for (const word of ['somebody-else', 'one-more', 'hidden-thing', 'reak-in', 'took', theirs.node_id, 'PVT_7', 'a-new-name']) assert.ok(JSON.stringify(seen).includes(word) && !kept.includes(word), word)
+  // What the list below a pull request needs is still there: ours by name, the others as a number.
+  const { boards, teams } = JSON.parse(kept) as Seen
+  assert.deepEqual([boards.length, boards.filter(board => board.title).length, teams.length], [7, 6, 8])
+  assert.ok((await plan(folderWith(), JSON.parse(kept))).includes('1 board belongs to no team'))
+})
+
+test('whoever has to know something reads it in the news: Security, Platform and the team', async () => {
+  const files = { 'accounts.yaml': `${FILES['accounts.yaml']}new-one: 77\n` }, { hub, before } = await settled()
+  hub.person(77, 'new-one')
+  hub.failed.push({ login: 'new-one' })                                                                  // an invitation that ended without a yes
+  hub.users.set(13, 'a-new-name')                                                                        // an account with another name
+  hub.repos.get('payouts')!.license = null
+  hub.boards[0]!.columns = ['Inbox', 'Done']                                                             // somebody changed the template
+  const { details } = await run(hub, folderWith(files), { before: before.seen })
+  for (const start of ['For Security: The invitation of new-one ended', 'For Security: leila-haddad has another name on GitHub now', 'For Settlement: payouts has no licence', 'For Security: Not open to everybody', 'For Platform: The template has the columns Inbox, Done']) {
+    assert.equal(details.filter(line => line.startsWith(start)).length, 1, start)
+  }
+})
+
+test('a mistake in a list costs nobody their access', async () => {
+  const { hub, before } = await settled()
+  for (const files of [{ 'accounts.yaml': FILES['accounts.yaml']!.replace('owen-price: 14', 'owen-price: fourteen') }, { ...teamFile('checkout', '  leila-haddad: engineer\n', ''), 'guests.yaml': 'nobody-we-know: {reason: audit, until: 2027-01-01}\n' }, { 'repositories.yaml': FILES['repositories.yaml']!.replace('refunds: checkout', 'refunds: treasury') }] as Files[]) {
+    const after = await run(hub, folderWith(files), { before: before.seen })
+    assert.equal(after.good, false)
+    assert.ok(!hub.done.some(line => line.startsWith('DELETE')), hub.done.join('\n'))
+  }
+  assert.equal(inTeam(hub, 'checkout').length, 4)
+})
+
+test('an owner by hand: the names go in with the command, and a run that writes needs the last look', () => {
+  const program = join(import.meta.dirname, '../programs/people.ts')
+  const { stdout, status } = spawnSync(process.execPath, [program, '--write', '--go-on', 'leila-haddad'], { encoding: 'utf8', cwd: folderWith(), env: { ...process.env, GH_TOKEN: '' } })
+  assert.match(stdout, /First fetch what the last run saw.*sh programs\/last-seen.sh last/)
+  assert.equal(status, 1)
 })
 
 test('below a pull request stands what it would change, and a merge does exactly that', async () => {
   const { hub, before } = await settled()
-  const kept = withoutStrangers(before.seen, readOrg(folderWith()).org)
+  const kept = forEverybody(before.seen, folderWith())
   const folder = folderWith({ ...teamFile('checkout', '  leila-haddad: engineer\n', ''), ...teamFile('settlement', 'members:\n', 'members:\n  leila-haddad: engineer\n') })
   const text = await plan(folder, kept), lines = text.split('\n').filter(line => line.startsWith('  ')).map(line => line.trim())
   assert.deepEqual(lines, ['leila-haddad leaves checkout', 'leila-haddad joins settlement'])

@@ -31,6 +31,7 @@ export type Change = {
   takes?: true         // somebody can do less afterwards
   who?: string         // the account that loses something
   hidden?: string      // what really happens, when `say` may not tell it to strangers
+  stranger?: true      // about somebody who has no line in accounts.yaml
   every?: true         // done at every run, because nobody can read how it is
   do: Doing
 }
@@ -47,7 +48,7 @@ export type Wanted = {
   goOn?: string[]                                        // accounts that Security agreed to let go
   again?: string[]                                       // accounts that get a second invitation
   onlyAdd?: boolean
-  keepMembers?: boolean                                  // nobody is put out of the organisation: an owner does that by hand
+  keepMembers?: boolean                                  // whoever has no line at all stays in the organisation: an owner takes them out by hand
 }
 export type Compared = { changes: Change[], held: Change[], notes: Note[] }
 
@@ -158,20 +159,29 @@ function putBoardRight(board: SeenBoard, want: { title: string, closed: boolean,
   ]
 }
 
+const BRING_BACK = 'An owner brings it back: docs/a-board-or-a-repository-is-gone.md.'
+
 function repositories(wanted: Wanted, notes: Note[]): Change[] {
   const { org, seen, fields } = wanted, changes: Change[] = []
   const now = new Map(seen.repositories.map(repository => [repository.name, repository]))
+  const isGone = (name: string) => !now.has(name) && !!seen.known?.includes(name)
   for (const line of org.repositories.values()) {
     const { name } = line, team = teamCalled(org, line.team), wiki = name.startsWith('team-')
     const it: SeenRepository | undefined = now.get(name)
     const say = (text: string, doing: Doing, takes?: true): void => void changes.push({ say: text, about: name, ...(takes ? { takes } : {}), do: doing })
     if (line.retired) {
+      if (isGone(name)) notes.push({ to: 'security', stops: true, say: `${name} has ended, and should still be there to read. Somebody deleted it. ${BRING_BACK}` })
       if (it && !it.archived) say(`${name} ended on ${line.retired}. Nobody can change it any more, everybody can read it`, { kind: 'change repository', repository: name, fields: { archived: true } }, true)
       continue
     }
-    const moved = wiki && team?.was && !it ? now.get(`team-${team.was}`) : undefined
-    if (moved) { say(`${moved.name} is called ${name} from now on`, { kind: 'change repository', repository: moved.name, fields: { name } }); continue }
     const about = wiki && team ? `${title(team.name)}: ${team.purpose}. How we work, what we decided, and how to ask us` : it?.purpose ?? ''
+    const old = wiki && team?.was && !it ? `team-${team.was}` : ''
+    if (now.has(old)) { say(`${old} is called ${name} from now on`, { kind: 'change repository', repository: old, fields: { name, description: about } }); continue }
+    if (isGone(name) || isGone(old)) {
+      // An empty one in its place would hide the loss, and old links would lead into it.
+      notes.push({ to: 'security', stops: true, say: `${isGone(name) ? name : old} was on GitHub, and is not there any more. No program makes an empty one in its place. ${BRING_BACK}` })
+      continue
+    }
     if (!it) say(`Make the ${line.private ? 'private' : 'public'} repository ${name}`, { kind: 'make repository', repository: name, description: about, private: line.private, fields })
     else {
       if (it.archived) { notes.push({ to: 'security', stops: true, say: `${name} is read-only on GitHub, but its line does not say that it ended.` }); continue }
@@ -213,7 +223,6 @@ function repositories(wanted: Wanted, notes: Note[]): Change[] {
     }
   }
   for (const other of seen.others) {
-    if ([...org.teams.values()].some(team => team.was && other.name === `team-${team.was}`)) continue
     notes.push({ to: 'security', stops: true, say: `A ${other.private ? 'private ' : ''}repository has no line in repositories.yaml. No team gets in.`, hidden: `${other.name} has no line in repositories.yaml.` })
   }
   return changes
@@ -274,7 +283,7 @@ function people({ org, seen, today, again = [] }: Wanted, belongs: Map<string, S
   for (const member of seen.members) {
     const name = nameOf.get(member.number)
     if ((name && !isOver(name)) || owners.has(member.number)) continue
-    changes.push({ say: `${name ? `${name}'s time as a guest has ended. They leave` : 'Somebody without a line leaves'} the organisation`, about: name ?? member.login, takes: true, who: member.login, ...(name ? {} : { hidden: `${member.login} was in the organisation without a line in accounts.yaml.` }), do: { kind: 'put person out', login: member.login } })
+    changes.push({ say: `${name ? `${name}'s time as a guest has ended. They leave` : 'Somebody without a line leaves'} the organisation`, about: name ?? member.login, takes: true, who: member.login, ...(name ? {} : { stranger: true, hidden: `${member.login} was in the organisation without a line in accounts.yaml.` }), do: { kind: 'put person out', login: member.login } })
   }
   const door = org.doors.find(one => one.door === 'github')
   const should = [door?.platform, door?.security].flatMap(name => org.accounts.get(name ?? '')?.number ?? [])
@@ -285,9 +294,11 @@ function people({ org, seen, today, again = [] }: Wanted, belongs: Map<string, S
 
 /** Three people at once, or half of a team: that is more often a mistake than a wish. */
 function stop(all: Change[], notes: Note[], { goOn = [], onlyAdd, keepMembers, org, seen }: Wanted, seenTeam: Map<string, SeenTeam>): Compared {
-  const kept = all.filter(change => onlyAdd ? change.takes : keepMembers && change.do.kind === 'put person out')
+  const kept = all.filter(change => onlyAdd ? change.takes : keepMembers && change.do.kind === 'put person out' && change.stranger)
   const changes = all.filter(change => !kept.includes(change))
   if (onlyAdd) return { changes, held: kept, notes }
+  // Until an owner has done it, every run ends badly, so that nobody forgets it.
+  if (kept.length) notes.push({ to: 'security', stops: true, say: `${kept.length} ${kept.length === 1 ? 'account' : 'accounts'} without a line ${kept.length === 1 ? 'is' : 'are'} still in the organisation. An owner takes them out by hand: docs/somebody-leaves.md.`, hidden: `Without a line, and still in the organisation: ${kept.map(change => change.who).join(', ')}. An owner takes them out by hand: docs/somebody-leaves.md.` })
   const nameOf = (login: string) => { const number = seen.members.find(member => member.login === login)?.number; return [...org.accounts.values()].find(account => account.number === number)?.name ?? login }
   const agreed = (change: Change) => goOn.some(name => [change.who!, nameOf(change.who!)].some(one => one.toLowerCase() === name.toLowerCase()))
   const going = changes.filter(change => change.who && !agreed(change))

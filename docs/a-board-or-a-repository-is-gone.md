@@ -1,10 +1,14 @@
 # A board or a repository is gone
 
-Only an owner can delete one. The next run of `people.yml` is red and names it.
+Only an owner can delete one, or give a repository another name. The next run of `people.yml` is red and names it, and so is every run after it until it is back. No program makes an empty one in its place: that would hide the loss, and old links would lead into it.
 
-**A repository.** GitHub [keeps it for 90 days](https://docs.github.com/en/repositories/creating-and-managing-repositories/restoring-a-deleted-repository), and needs up to an hour before it offers it. An owner opens the settings of the organisation, "Deleted repositories", and presses "Restore". The rights of the team do not come back with it: the next run of `people.yml` gives them again, and `settings.yml` looks at the rules.
+**A repository has another name now.** Then our run names two: one that was on GitHub and is not there any more, and one without a line. An owner gives it the old name back: its page, Settings, "Repository name".
+
+**A repository was deleted.** GitHub [keeps it for 90 days](https://docs.github.com/en/repositories/creating-and-managing-repositories/restoring-a-deleted-repository), and needs up to an hour before it offers it. An owner opens the settings of the organisation, "Deleted repositories", and presses "Restore". The rights of the team do not come back with it: the next run of `people.yml` gives them again, and `settings.yml` looks at the rules.
 
 This does not work while somebody has a fork of it. Then the copy of last night is the way.
+
+**It was meant.** Then say so in its line, with the day: `refunds: {team: checkout, retired: 2026-12-25}`. The runs are green again, and nobody ever gets the name a second time.
 
 **A board.** GitHub keeps nothing. It comes back from last night's copy:
 

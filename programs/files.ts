@@ -8,6 +8,11 @@ export const NOBODY = 'no second person'
 export const ROLES = ['engineer', 'approver', 'product', 'platform', 'security'] as const
 export const DOORS = ['github', 'approval-machine', 'clusters-machine', 'key-services', 'secret-stores', 'sign-in']
 
+/** The platform can't do without these, so none of them ends by a line. Without `org` nobody could even take such a line back. */
+const STAYS = ['.github', 'agents', 'clusters', 'deployments', 'golden-paths', 'guardrails', 'handbook', 'images', 'org', 'pave', 'porthos', 'porthos-results', 'specs', 'workflows']
+/** Findings that nobody has mended yet. Everything else is public: GitHub takes no rules for a private repository on our plan, and Flux comes without a sign-in. */
+const PRIVATE = 'porthos-results'
+
 export type Role = typeof ROLES[number]
 export type Member = { name: string, role: Role, away?: string, playedBy?: string }
 export type Team = { name: string, was?: string, purpose: string, invented: boolean, members: Member[] }
@@ -98,12 +103,14 @@ export function readOrg(folder: string, today = new Date().toISOString().slice(0
   for (const { name, person } of org.accounts.values()) {
     if (person === name) continue
     const first = org.accounts.get(person)
-    if (first && first.person !== first.name) problems.push({ file: 'accounts.yaml', line: lineOf(text('accounts.yaml'), name), stops: true, text: `${name} belongs to ${person}, and that is a second account too. Name the person's first one.` })
+    const no = (said: string) => void problems.push({ file: 'accounts.yaml', line: lineOf(text('accounts.yaml'), name), stops: true, text: said })
+    if (!first) no(`${name} belongs to ${person}, and no account here has that name. Is a letter wrong? We count people by it.`)
+    else if (first.person !== first.name) no(`${name} belongs to ${person}, and that is a second account too. Name the person's first one.`)
   }
 
-  const teamFiles = existsSync(join(folder, 'teams')) ? readdirSync(join(folder, 'teams')).filter(file => file.endsWith('.yaml')).sort() : []
-  for (const each of teamFiles) {
+  for (const each of existsSync(join(folder, 'teams')) ? readdirSync(join(folder, 'teams')).sort() : []) {
     const file = `teams/${each}`, name = each.replace(/\.yaml$/, '')
+    if (name === each) { problems.push({ file, line: 1, stops: true, text: 'Nobody reads this file. The file of a team ends in .yaml.' }); continue }
     const before = problems.length
     const team = readTeam(file, name, text(file), problems, org)
     if (team) org.teams.set(name, team)
@@ -119,13 +126,18 @@ export function readOrg(folder: string, today = new Date().toISOString().slice(0
     if (!REPOSITORY.test(name)) return no(`${name} can't be the name of a repository. Small letters, digits and hyphens.`)
     if (!onlyKnows(line, ['team', 'visibility', 'retired'], no)) return
     if (line.visibility !== undefined && !['public', 'private'].includes(line.visibility as string)) return no(`visibility is public or private, not ${line.visibility}.`)
+    if (line.visibility === 'private' && name !== PRIVATE) return no(`${name} can't be private. Only ${PRIVATE} is: on our plan GitHub takes no rules for a private repository, and nobody could fetch it without a sign-in.`)
     if (line.retired !== undefined && !isDay(line.retired)) return no(`retired takes the day it ended, such as ${today}.`)
+    if (isDay(line.retired) && line.retired > today) return no(`${name} becomes read-only as soon as this line is merged, so retired takes no day after today, ${today}. Merge the line on the day itself.`)
+    if (line.retired && STAYS.includes(name)) return no(`The platform can't do without ${name}, so it can't end.`)
     const said = String(line.team), team = teamCalled(org, said)
     if (!team && !org.unread.includes(said) && !line.retired) return no(`There is no team ${said}. The teams are ${[...org.teams.keys()].join(', ')}.`)
-    const owner = team?.name ?? said
-    if (name.startsWith('team-') && name !== `team-${said}`) return no(`${name} is the wiki of ${name.slice(5)}, so it belongs to that team.`)
-    if (name.startsWith('team-') && line.retired && team) return no(`${name} is retired, but ${said} still has a file. The name of a team is given once.`)
-    org.repositories.set(name, { name, team: owner, private: line.visibility === 'private', ...(line.retired ? { retired: line.retired as string } : {}) })
+    const owner = team?.name ?? said, wiki = name.startsWith('team-')
+    if (wiki && ![said, team?.was].includes(name.slice(5))) return no(`${name} is the wiki of ${name.slice(5)}, so it belongs to that team.`)
+    if (wiki && line.retired && team) return no(`${name} is retired, but ${said} still has a file. The name of a team is given once.`)
+    // A team with a new name takes its wiki along. The line may still say the old name: it is the same repository.
+    const called = wiki ? `team-${owner}` : name
+    org.repositories.set(called, { name: called, team: owner, private: line.visibility === 'private', ...(line.retired ? { retired: line.retired as string } : {}) })
   })
   // The wiki comes with the team's file, whether it has a line here or not.
   for (const team of org.teams.keys()) {
@@ -167,6 +179,7 @@ export function readOrg(folder: string, today = new Date().toISOString().slice(0
     if (!onlyKnows(line, ['platform', 'security'], no)) return
     const { platform, security } = line
     if (typeof platform !== 'string' || typeof security !== 'string') return no(`${door} needs two people, one from Platform and one from Security. Where one is missing, write: ${NOBODY}.`)
+    if (platform === NOBODY && security === NOBODY) return no(`Nobody could open ${door}. At least one of the two is a person.`)
     const people = { platform, security }
     for (const side of ['platform', 'security'] as const) {
       const account = people[side]
@@ -182,7 +195,7 @@ export function readOrg(folder: string, today = new Date().toISOString().slice(0
     }
     org.doors.push({ door, platform, security })
   })
-  if (!org.doors.some(door => door.door === 'github') && !problems.some(problem => problem.file === 'strong-accounts.yaml')) problems.push({ file: 'strong-accounts.yaml', line: 1, stops: true, text: 'The line for github is missing: who owns the organisation.' })
+  if (!problems.some(problem => problem.file === 'strong-accounts.yaml')) for (const door of DOORS) if (!org.doors.some(one => one.door === door)) problems.push({ file: 'strong-accounts.yaml', line: 1, stops: true, text: `The line for ${door} is missing: who opens this door?` })
 
   return { org, problems }
 }
@@ -193,7 +206,8 @@ function readTeam(file: string, name: string, text: string, problems: Problem[],
   if (problem) return void problems.push(problem)
   if (!isList(value) || !isList(value.members) || !Object.keys(value.members).length) return no('This file names nobody. The team stays as it is until it does.')
   if (value.name !== name) return no(`The file is called ${name}, and the team in it ${String(value.name)}.`, 'name')
-  if (!NAME.test(name) || name.endsWith('-product')) return no(`${name} can't be the name of a team.`, 'name')
+  if (!NAME.test(name)) return no(`${name} can't be the name of a team. Small letters, digits and hyphens.`, 'name')
+  if (isGroup(name)) return no(`${name} can't be the name of a team: our sign-in has a group called like that, and the team would get its rights.`, 'name')
   const invented = value.invented === true
   const played = new Set<string>()
   const members: Member[] = []
@@ -215,21 +229,32 @@ function readTeam(file: string, name: string, text: string, problems: Problem[],
   return { name, purpose: String(value.purpose ?? ''), invented, members, ...(value.was ? { was: String(value.was) } : {}) }
 }
 
+/** Groups that our sign-in makes by itself: everyone, on-call, me-leila-haddad, checkout-approver. */
+const isGroup = (name: string): boolean => ['everyone', 'on-call'].includes(name) || name.startsWith('me-') || ROLES.some(role => name.endsWith(`-${role}`))
+
 export const title = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1).replaceAll('-', ' ')
 
 /** A team by its name of today or by the one before it. */
 export const teamCalled = (org: Org, name: string): Team | undefined => org.teams.get(name) ?? [...org.teams.values()].find(team => team.was === name)
 
+/** The names under which our repositories can stand on GitHub: a wiki still has the old name until people.yml has given it the new one. */
+export const namesOnGitHub = (org: Org): Set<string> => new Set([...org.repositories.keys(), ...[...org.teams.values()].flatMap(team => team.was ? [`team-${team.was}`] : [])])
+
 /** What must not happen to a list: a line that goes away, or a name that is given a second time. */
 export function comparedWithBefore(before: Org, now: Org, text: string): Problem[] {
   const file = 'repositories.yaml', problems: Problem[] = []
   for (const old of before.repositories.values()) {
-    const line = now.repositories.get(old.name)
+    const team = old.name.startsWith('team-') ? teamCalled(now, old.name.slice(5)) : undefined
+    const line = now.repositories.get(team ? `team-${team.name}` : old.name)
     if (!line && !(old.name.startsWith('team-') && now.unread.includes(old.team))) {
       problems.push({ file, line: 1, stops: true, text: `The line of ${old.name} is gone. A repository is retired, never forgotten: ${old.name}: {team: ${old.team}, retired: the day}.` })
     } else if (line && old.retired && line.retired !== old.retired) {
       problems.push({ file, line: lineOf(text, old.name), stops: true, text: `${old.name} ended on ${old.retired}. A name is given once, so take another one.` })
     }
+  }
+  const inTeam = new Set([...now.teams.values()].flatMap(team => team.members.map(member => member.playedBy ?? member.name)))
+  for (const { name } of before.guests.values()) if (!now.guests.has(name) && now.accounts.has(name) && !inTeam.has(name)) {
+    problems.push({ file: 'accounts.yaml', line: 1, stops: true, text: `${name} is no guest any more, and still has a number here. Take that line out too, or GitHub invites them again.` })
   }
   return problems
 }

@@ -75,6 +75,12 @@ test('GitHub\'s limit is waited for, and a long one ends the run', async () => {
   assert.deepEqual(waits, [])
 })
 
+test('a GraphQL answer with an error in it is no answer, also when something stands beside the error', async () => {
+  const hub = github(), half = { data: { organization: { projectsV2: { nodes: [], pageInfo: {} } } }, errors: [{ message: 'Something went wrong' }] }
+  hub.trouble.push({ method: 'POST', path: /graphql/, answer: { status: 200, body: half } })
+  await assert.rejects(client(hub).graph('query Boards { organization { id } }'), /Something went wrong/)
+})
+
 test('no key and no name of a token is ever in a message', async () => {
   const hub = github()
   hub.trouble.push({ path: /members/, answer: { status: 401, body: { message: 'Bad credentials' } } })
