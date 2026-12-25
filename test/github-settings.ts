@@ -67,7 +67,7 @@ export class Settings extends StandIn {
     }
     if (rest === '/actions/policies') {
       if (method === 'GET') return ok({ total_count: list.length, policies: list.map(({ id, name }) => ({ id, name })) })
-      list.push({ id: repo.id * 10 + list.length, conditions: {}, ...body })
+      list.push({ id: repo.id * 10 + list.length, ...body, conditions: { workflow_path: { include: ['~ALL'], exclude: [] }, ...body.conditions } })
       return { status: 201, body: {} }
     }
     if (rest === '/code-security-configuration') return this.attached.has(repo.name) ? ok({ status: 'enforced', configuration: this.configuration }) : { status: 404 }

@@ -94,6 +94,10 @@ test('A comment gives an order: the list of what may start a workflow is put rig
   policy.rules[0].parameters.allowed_events.push('issue_comment')
   await run(hub)
   assert.ok(!hub.repos.get('payouts')!.policies[0].rules[0].parameters.allowed_events.includes('issue_comment'))
+  // The same list for one workflow only leaves the others open.
+  hub.repos.get('payouts')!.policies[0].conditions = { workflow_path: { include: ['ci.yml'], exclude: [] } }
+  assert.equal((await run(hub)).details.length, 1)
+  assert.deepEqual(hub.repos.get('payouts')!.policies[0].conditions.workflow_path.include, ['~ALL'])
 })
 
 test('A check with the right name: only the App pave-approval can report it', () => {

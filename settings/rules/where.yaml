@@ -11,4 +11,4 @@ main: []
 approval: nowhere
 versions: nowhere
 # What may start a workflow (actions.yaml). GitHub takes that list in each repository only.
-starts: nowhere
+starts: everywhere
