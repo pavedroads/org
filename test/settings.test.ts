@@ -148,6 +148,14 @@ test('until the approval machine answers, main asks for a pull request only', as
   assert.deepEqual(hub.repos.get('refunds')!.rulesets.map(one => one.name), ['tags'])
 })
 
+test('an app that nobody has thought of yet asks for approval from its first day', async () => {
+  const hub = github(), folder = folderWith({ 'repositories.yaml': `${LISTS['repositories.yaml']}brand-new: checkout\n` })
+  hub.repo('brand-new')
+  await run(hub, folder, { only: ['rules'] })
+  const checks = rule(hub, 'brand-new', 'main').rules.find((one: { type: string }) => one.type === 'required_status_checks')
+  assert.deepEqual(checks?.parameters.required_status_checks, [{ context: 'approval', integration_id: 6385411 }])
+})
+
 test('the settings program can not delete anything, and not change a repository without a line', async () => {
   const hub = github(), client = new GitHub({ token: 'x', may: SETTINGS_MAY, listed: ['refunds'], fetch: hub.fetch })
   for (const [method, path] of [['DELETE', '/orgs/pavedroads'], ['DELETE', '/repos/pavedroads/refunds'], ['DELETE', '/repos/pavedroads/refunds/rulesets/1'], ['PATCH', '/repos/pavedroads/refunds'], ['PUT', '/repos/pavedroads/other/rulesets/1'], ['PUT', '/orgs/pavedroads/memberships/x']] as const) {

@@ -1,15 +1,16 @@
 # Where each rule stands: everywhere, nowhere, only in the repositories of a list, or `everywhereBut: [a list]`.
 # "everywhere" means its kind: a team's wiki has `wiki` instead of `main`.
-# A new app gets by itself whatever stands everywhere, before its team can write. So `main` and `approval` name where they are NOT, as soon as that list is the shorter one.
+# A new app gets by itself whatever stands everywhere, before its team can write. So `main` and `approval` name where they are NOT.
 #
 # The order in which they go on, so that nobody is locked out:
-#   1. `main`
-#   2. `approval`, the check inside `main`, once the approval machine answers for that repository
-#   3. `versions` last, after the first version of each tool, because from then on only Pave makes one
+#   1. `main`. It stands everywhere.
+#   2. `approval`, the check inside `main`. First in the apps, also in each new one. Then in `deployments`, where Pave merges.
+#      Last in our own tools and lists: there a yes needs a real person with a passkey, so an owner registers the first one before.
+#   3. `versions` last, because from then on only Pave makes one.
 wiki: everywhere
 tags: everywhere
 main: everywhere
-approval: nowhere
+approval: {everywhereBut: [.github, agents, clusters, deployments, golden-paths, guardrails, handbook, images, org, pave, porthos, practice-letters, specs, workflows]}
 versions: nowhere
 # What may start a workflow (actions.yaml). GitHub takes that list in each repository only.
 starts: everywhere
