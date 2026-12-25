@@ -140,8 +140,9 @@ const mistakes = (file: string, change: (text: string) => string) => {
 }
 
 test('a wrong word is refused with the right one', () => {
-  assert.deepEqual(mistakes('organization.yaml', text => text.replace('members_can_create_pages', 'member_can_create_pages')), ['organization.yaml:6: GitHub knows no member_can_create_pages here. Did you mean members_can_create_pages?'])
-  assert.match(mistakes('organization.yaml', text => text.replace('default_repository_permission: none', 'default_repository_permission: nobody'))[0]!, /^organization.yaml:3: default_repository_permission can't be nobody. GitHub takes read, write, admin, none./)
+  const line = readFileSync(join(import.meta.dirname, '../settings/organization.yaml'), 'utf8').split('\n').findIndex(one => one.includes('members_can_create_pages')) + 1
+  assert.deepEqual(mistakes('organization.yaml', text => text.replace('members_can_create_pages', 'member_can_create_pages')), [`organization.yaml:${line}: GitHub knows no member_can_create_pages here. Did you mean members_can_create_pages?`])
+  assert.match(mistakes('organization.yaml', text => text.replace('default_repository_permission: none', 'default_repository_permission: nobody'))[0]!, /^organization.yaml:\d+: default_repository_permission can't be nobody. GitHub takes read, write, admin, none./)
   assert.match(mistakes('actions.yaml', text => text.replace('sha_pinning_required: true', 'sha_pinning_required: yes'))[0]!, /needs true or false/)
   assert.match(mistakes('actions.yaml', text => text.replace('schedule,', 'shedule,'))[0]!, /no start called shedule. Did you mean schedule/)
   assert.match(mistakes('repository.yaml', text => text.replace('has_wiki', 'has_wikis'))[0]!, /Did you mean has_wiki\?/)

@@ -6,6 +6,7 @@
 //
 //   --before FILE    what the last run saw. Without it this is the first run, and it only adds
 //   --only-add       takes nothing away from anybody, and says what it left
+//   --keep-members   puts nobody out of the organisation, and says who has no line. Rights in teams and repositories still end
 //   --only NAMES     only these teams, repositories or people, with commas: --only checkout,team-checkout
 //   --keep FILE      writes down what it saw, for the next run and for the check of a pull request
 //   --news FILE      what strangers may not read, locked for Pave
@@ -24,6 +25,7 @@ export type Options = {
   folder: string
   write?: boolean
   onlyAdd?: boolean
+  keepMembers?: boolean
   only?: string[]
   seen?: Seen
   before?: Seen
@@ -49,32 +51,34 @@ export async function people(options: Options): Promise<Result> {
 
   const listed = new Set([...org.repositories.keys(), ...[...org.teams.values()].flatMap(team => team.was ? [`team-${team.was}`] : [])])
   const github = new GitHub({ token: options.token ?? '', may: options.write ? PEOPLE_MAY : [], listed, ...(options.fetch ? { fetch: options.fetch } : {}), ...(options.wait ? { wait: options.wait } : {}) })
-  const lookNow = () => look(github, org, Object.keys(fields), board.template, options.before?.at)
+  const lookNow = (since?: string) => look(github, org, Object.keys(fields), board.template, since)
   const wanted = (seen: Seen): Wanted => ({
     org, seen, today, fields, board,
     rulesOf: name => rulesFor(org.repositories.get(name)!, rules).map(rule => rule.name),
     ...(options.fromPave?.goOn ? { goOn: options.fromPave.goOn } : {}), ...(options.fromPave?.again ? { again: options.fromPave.again } : {}),
     // The first run only adds. And a mistake in a list never costs anybody their access. (A team file with a mistake holds up its own team only.)
+    ...(options.keepMembers ? { keepMembers: true } : {}),
     onlyAdd: options.onlyAdd || !(options.before ?? options.seen) || problems.some(problem => problem.stops && LISTS.includes(problem.file))
   })
 
   const asked = (changes: Change[]) => options.only ? changes.filter(change => options.only!.includes(change.about)) : changes
   const compareNow = (seen: Seen): Compared => { const all = compare(wanted(seen)); return { ...all, changes: asked(all.changes), held: asked(all.held) } }
 
-  let seen = options.seen ?? await lookNow()
+  let seen = options.seen ?? await lookNow(options.before?.at)
   let compared = compareNow(seen)
   const details = compared.changes.concat(compared.held).flatMap(change => change.hidden ?? []).concat(compared.notes.flatMap(note => note.hidden ?? []))
   report(compared, tell, open, options.write)
   let failed: Failed[] = []
   if (options.write) {
     failed = await carryOut(compared.changes, {
-      github, seen, template: board.template, purposes: new Map([...org.teams.values()].map(team => [team.name, team.purpose])),
+      github, org, seen, template: board.template, purposes: new Map([...org.teams.values()].map(team => [team.name, team.purpose])),
       rules: new Map([...rules.files.keys()].map(name => [name, repository => rulesFor(org.repositories.get(repository)!, rules).find(rule => rule.name === name)!])),
       ...(options.wait ? { wait: options.wait } : {})
     }, tell)
     for (const { change, why } of failed) { tell(`NOT done: ${change.say}. ${open || !change.hidden ? why : ''}`); details.push(`Not done: ${change.hidden ?? change.say}: ${why}`) }
     if (compared.changes.some(change => !change.every)) {
-      seen = await lookNow()
+      // The new issues are cards by now. The next run goes on from the first look, so that none gets lost in between.
+      seen = { ...await lookNow(), at: seen.at }
       const again = compareNow(seen)
       const left = again.changes.filter(change => !change.every && !failed.some(one => one.change.about === change.about))
       if (left.length) tell('GitHub said yes to these, and they are not so:'), left.forEach(change => tell(`  ${change.say}`))
@@ -91,7 +95,7 @@ function report({ changes, held, notes }: Compared, tell: (line: string) => void
   const real = changes.filter(change => !change.every), line = (one: { say: string, hidden?: string }) => `  ${open && one.hidden ? one.hidden : one.say}`
   tell(real.length ? `${write ? 'Differs, and is put right now' : 'Would change on GitHub'}:` : 'Nothing to change: GitHub is as the files say.')
   for (const change of real) tell(line(change))
-  if (held.length) { tell('Would take something away, and does not, because this run only adds or the check has stopped:'); for (const change of held) tell(line(change)) }
+  if (held.length) { tell('This would take something away, and is left for a person:'); for (const change of held) tell(line(change)) }
   for (const note of notes) tell(`${note.stops ? 'Somebody has to look' : 'To know'} (${note.to}):${line(note).slice(1)}`)
 }
 
@@ -111,13 +115,13 @@ export function readAll(folder: string, today: string): { org: Org, rules: Rules
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { write: { type: 'boolean' }, 'only-add': { type: 'boolean' }, only: { type: 'string' }, folder: { type: 'string', default: '.' }, seen: { type: 'string' }, before: { type: 'string' }, keep: { type: 'string' }, news: { type: 'string' } } })
+  const { values } = parseArgs({ options: { write: { type: 'boolean' }, 'only-add': { type: 'boolean' }, 'keep-members': { type: 'boolean' }, only: { type: 'string' }, folder: { type: 'string', default: '.' }, seen: { type: 'string' }, before: { type: 'string' }, keep: { type: 'string' }, news: { type: 'string' } } })
   const from = (file?: string): { seen?: Seen } => file && existsSync(file) ? { seen: JSON.parse(readFileSync(file, 'utf8')) as Seen } : {}
   const before = from(values.before).seen
   try {
     const result = await people({
       folder: values.folder, ...from(values.seen), ...(before ? { before } : {}),
-      write: values.write === true, onlyAdd: values['only-add'] === true, ...(values.only ? { only: values.only.split(',') } : {}),
+      write: values.write === true, onlyAdd: values['only-add'] === true, keepMembers: values['keep-members'] === true, ...(values.only ? { only: values.only.split(',') } : {}),
       token: process.env.GH_TOKEN ?? '', open: !process.env.GITHUB_ACTIONS,
       fromPave: fromPave(process.env.SENDER, process.env.PAYLOAD)
     })

@@ -15,6 +15,7 @@ export type SeenRepository = {
   rules: string[]
   empty: boolean                       // only GitHub's first commit is in it
   purpose: string                      // from its app.yaml
+  licence: string
 }
 export type SeenBoard = { node: string, number: number, title: string, closed: boolean, public: boolean, about: string, columns: string[], ours: boolean }
 export type SeenIssue = { node: string, repository: string, number: number }
@@ -91,7 +92,8 @@ async function lookAt(github: GitHub, name: string, fields: string[], owners: Se
     people: people.filter(one => !owners.has(one.id)).map(one => ({ login: one.login, number: one.id })),
     rules,
     empty,
-    purpose: it.private || wiki ? '' : await purposeOf(github, name)
+    purpose: it.private || wiki ? '' : await purposeOf(github, name),
+    licence: it.license?.spdx_id ?? ''
   }
 }
 
@@ -133,17 +135,19 @@ async function lookAtBoards(github: GitHub, columnsOf: number): Promise<SeenBoar
   }
 }
 
-/** Issues that one of us or one of our Apps opened since then. An alarm never comes on a board, because boards are public. */
+/** Issues that one of us or one of our Apps opened since then. */
 async function newIssues(github: GitHub, org: Org, since: string): Promise<SeenIssue[]> {
-  const ours = new Set([...org.accounts.values()].map(account => account.number)), found: SeenIssue[] = []
-  for (const { name, private: hidden, retired } of org.repositories.values()) {
-    if (hidden || retired) continue
-    const issues = await github.all(`/repos/${ORGANISATION}/${name}/issues?state=open&since=${since}`).catch(error => { if (error.status === 404) return []; throw error })
-    for (const issue of issues) {
-      const byUs = ours.has(issue.user?.id) || OUR_APPS.includes(issue.user?.login)
-      const alarm = issue.labels.some((label: { name: string } | string) => (typeof label === 'string' ? label : label.name) === 'alarm')
-      if (byUs && !alarm && !issue.pull_request && issue.created_at >= since) found.push({ node: issue.node_id, repository: name, number: issue.number })
-    }
-  }
-  return found
+  const open = [...org.repositories.values()].filter(one => !one.private && !one.retired)
+  return (await Promise.all(open.map(one => openIssues(github, org, one.name, since)))).flat()
+}
+
+/** The open issues that belong on a board: ours, and never an alarm, because boards are public. A stranger's comes there by hand. */
+export async function openIssues(github: GitHub, org: Org, repository: string, since = ''): Promise<SeenIssue[]> {
+  const ours = new Set([...org.accounts.values()].map(account => account.number))
+  const issues = await github.all(`/repos/${ORGANISATION}/${repository}/issues?state=open${since ? `&since=${since}` : ''}`).catch(error => { if (error.status === 404) return []; throw error })
+  return issues.filter(issue => {
+    const byUs = ours.has(issue.user?.id) || OUR_APPS.includes(issue.user?.login)
+    const alarm = issue.labels.some((label: { name: string } | string) => (typeof label === 'string' ? label : label.name) === 'alarm')
+    return byUs && !alarm && !issue.pull_request && issue.created_at >= since
+  }).map(issue => ({ node: issue.node_id, repository, number: issue.number }))
 }

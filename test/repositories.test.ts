@@ -63,11 +63,23 @@ test('Admin for a day', async () => {
   assert.ok(after.details.includes('yuki-tanaka had a right of their own in refunds.'), 'Security knows about it')
 })
 
+test('a repository without a licence is told to its team', async () => {
+  const { hub, before } = await settled()
+  hub.repos.get('refunds')!.license = null
+  const after = await run(hub, folderWith(), { before: before.seen })
+  assert.ok(after.said.some(line => line.startsWith('To know (checkout): refunds has no licence')))
+})
+
 test('payouts changes team', async () => {
   const { hub, before } = await settled()
+  const ours = hub.issue('payouts', 'marta-nowak')
+  hub.person(99, 'a-stranger')
+  hub.issue('payouts', 'a-stranger')
+  hub.issue('payouts', 'pavedroads-pave-approval[bot]', { labels: ['alarm'] })
   const after = await run(hub, folderWith({ 'repositories.yaml': repositories.replace('payouts: settlement', 'payouts: checkout') }), { before: before.seen })
   assert.ok(after.good)
   assert.deepEqual(Object.fromEntries(hub.repos.get('payouts')!.teams), { checkout: 'push' })
+  assert.deepEqual(hub.boards.find(board => board.title === 'Checkout')!.cards, [ours.node_id], 'its open issues go along, an alarm and a stranger\'s do not')
 })
 
 test('refunds ends', async () => {

@@ -20,6 +20,7 @@ export type Doing =
   | { kind: 'share board', board: number, teams: string[] }
   | { kind: 'change board', board: number, fields: { title?: string, closed?: boolean, shortDescription?: string } }
   | { kind: 'add card', board: number, issue: string }
+  | { kind: 'move cards', repository: string, team: string }
 
 export type Right = 'push' | 'pull'
 const RIGHTS = ['pull', 'triage', 'push', 'maintain', 'admin']
@@ -33,7 +34,7 @@ export type Change = {
   do: Doing
 }
 /** What no program mends. `to` says who has to know. */
-export type Note = { to: 'security' | 'platform', say: string, hidden?: string, stops?: true }
+export type Note = { to: string, say: string, hidden?: string, stops?: true }
 export type Wanted = {
   org: Org
   seen: Seen
@@ -44,6 +45,7 @@ export type Wanted = {
   goOn?: string[]                                        // accounts that Security agreed to let go
   again?: string[]                                       // accounts that get a second invitation
   onlyAdd?: boolean
+  keepMembers?: boolean                                  // nobody is put out of the organisation: an owner does that by hand
 }
 export type Compared = { changes: Change[], held: Change[], notes: Note[] }
 
@@ -192,6 +194,10 @@ function repositories(wanted: Wanted, notes: Note[]): Change[] {
       const has = it?.teams[slug]
       if (has !== wants) say(`${slug} can ${wants === 'push' ? 'write' : 'read'} in ${name}`, { kind: 'let team in', team: slug, repository: name, right: wants }, has && RIGHTS.indexOf(has) > RIGHTS.indexOf(wants) ? true : undefined)
     }
+    // Another team of ours had it until now, so its open issues go along.
+    const before = Object.keys(it?.teams ?? {}).filter(slug => slug !== team.name && org.teams.has(slug))
+    if (it && !it.teams[team.name] && before.length) say(`The open issues of ${name} go to the board of ${team.name} too`, { kind: 'move cards', repository: name, team: team.name })
+    if (it && !it.private && !wiki && !it.empty && !it.licence) notes.push({ to: team.name, say: `${name} has no licence, so nobody else may use it. Add the file LICENSE.` })
     for (const slug of Object.keys(it?.teams ?? {})) if (!may.has(slug)) {
       const known = org.teams.has(slug) || [...org.teams.keys()].some(one => forProduct(one) === slug)
       changes.push({ say: `${known ? slug : 'A team without a file'} has no right in ${name} any more`, about: name, takes: true, ...(known ? {} : { hidden: `The team ${slug} had ${it!.teams[slug]} in ${name}.` }), do: { kind: 'put team out', team: slug, repository: name } })
@@ -272,11 +278,10 @@ function people({ org, seen, today, again = [] }: Wanted, belongs: Map<string, S
 }
 
 /** Three people at once, or half of a team: that is more often a mistake than a wish. */
-function stop(changes: Change[], notes: Note[], { goOn = [], onlyAdd, org, seen }: Wanted, seenTeam: Map<string, SeenTeam>): Compared {
-  if (onlyAdd) {
-    const held = changes.filter(change => change.takes)
-    return { changes: changes.filter(change => !change.takes), held, notes }
-  }
+function stop(all: Change[], notes: Note[], { goOn = [], onlyAdd, keepMembers, org, seen }: Wanted, seenTeam: Map<string, SeenTeam>): Compared {
+  const kept = all.filter(change => onlyAdd ? change.takes : keepMembers && change.do.kind === 'put person out')
+  const changes = all.filter(change => !kept.includes(change))
+  if (onlyAdd) return { changes, held: kept, notes }
   const nameOf = (login: string) => { const number = seen.members.find(member => member.login === login)?.number; return [...org.accounts.values()].find(account => account.number === number)?.name ?? login }
   const agreed = (change: Change) => goOn.some(name => [change.who!, nameOf(change.who!)].some(one => one.toLowerCase() === name.toLowerCase()))
   const going = changes.filter(change => change.who && !agreed(change))
@@ -285,9 +290,9 @@ function stop(changes: Change[], notes: Note[], { goOn = [], onlyAdd, org, seen 
     const leaving = new Set(going.filter(change => change.do.kind === 'put person out of team' && change.do.team === team.slug).map(change => change.who)).size
     return leaving >= 2 && leaving * 2 >= team.people.length
   })
-  if (persons.size < 3 && !half.length) return { changes, held: [], notes }
+  if (persons.size < 3 && !half.length) return { changes, held: kept, notes }
   const why = persons.size >= 3 ? `${persons.size} people would lose their access at once` : `half of ${half.map(team => team.slug).join(' and ')} would go at once`
   const names = [...persons].map(login => nameOf(login!))
   notes.push({ to: 'security', stops: true, say: `Nobody was taken out: ${why}. Security looks who and why, and says go on.`, hidden: `${why}: ${names.join(', ')}. ${going.map(change => change.hidden ?? change.say).join('. ')}.` })
-  return { changes: changes.filter(change => !going.includes(change)), held: going, notes }
+  return { changes: changes.filter(change => !going.includes(change)), held: [...going, ...kept], notes }
 }

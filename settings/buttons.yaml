@@ -69,3 +69,6 @@
 - what: Rules that close alerts by themselves
   want: GitHub's own
   seenBy: Security, monthly
+- what: Our picture, and the repositories that stand first on our page
+  want: our own mark, and the six that a visitor should open first
+  seenBy: Security, monthly

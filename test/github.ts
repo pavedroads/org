@@ -50,7 +50,7 @@ export class StandIn {
     const repo = {
       id: this.#next++, node_id: `R_${name}`, name, description: '', private: false, archived: false, default_branch: 'main', has_issues: true, has_projects: true, has_wiki: true,
       allow_squash_merge: true, allow_merge_commit: true, allow_rebase_merge: true, allow_auto_merge: false, allow_update_branch: false, delete_branch_on_merge: false,
-      squash_merge_commit_title: 'COMMIT_OR_PR_TITLE', squash_merge_commit_message: 'COMMIT_MESSAGES',
+      license: { spdx_id: 'MIT' }, squash_merge_commit_title: 'COMMIT_OR_PR_TITLE', squash_merge_commit_message: 'COMMIT_MESSAGES',
       teams: new Map(), people: new Map(), rulesets: [], commits: ['Initial commit'], files: new Map(), issues: [], ...more
     } as unknown as Repo
     this.repos.set(name, repo)

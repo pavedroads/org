@@ -22,6 +22,15 @@ test('the first run only adds, and the next one finds nothing to change', async 
   assert.ok(second.said.some(line => line.startsWith('Nothing to change')))
 })
 
+test('what happens between the two looks of a run is not lost for the next one', async () => {
+  const hub = github(), changes: string[] = []
+  const { seen } = await run(hub, folderWith(), { fetch: async (input, init) => {
+    if (init?.method === 'PUT') { changes.push(new Date().toISOString()); if (changes.length === 1) await new Promise(done => setTimeout(done, 5)) }
+    return hub.fetch(input, init)
+  } })
+  assert.ok(seen.at <= changes[0]!, 'the next run goes on from before the first change')
+})
+
 test('without --write nothing is changed, and every line says what would be', async () => {
   const hub = github(), look = await run(hub, folderWith(), { write: false })
   assert.deepEqual(hub.done, [])
@@ -112,6 +121,14 @@ test('whoever loses the number leaves the organisation', async () => {
   assert.ok(!hub.members.has(14))
 })
 
+test('with --keep-members nobody is put out of the organisation, and every right still ends', async () => {
+  const { hub, before } = await settled(), files = { ...teamFile('checkout', '  owen-price: engineer\n', ''), 'accounts.yaml': FILES['accounts.yaml']!.replace('owen-price: 14\n', '') }
+  const after = await run(hub, folderWith(files), { before: before.seen, keepMembers: true })
+  assert.ok(!inTeam(hub, 'checkout').includes('owen-price'))
+  assert.ok(hub.members.has(14))
+  assert.deepEqual(after.held.map(change => change.do.kind), ['put person out'])
+})
+
 test('Three at once', async () => {
   const { hub, before } = await settled()
   const folder = folderWith({ 'teams/checkout.yaml': FILES['teams/checkout.yaml']!.replace(/ {2}(yuki-tanaka|leila-haddad|owen-price).*\n/g, '') })
@@ -123,6 +140,16 @@ test('Three at once', async () => {
   // Security agrees to all three, and exactly those go.
   await run(hub, folder, { before: stopped.seen, fromPave: { goOn: ['yuki-tanaka', 'leila-haddad', 'owen-price'] } })
   assert.deepEqual(inTeam(hub, 'checkout'), ['sofia-marques'])
+})
+
+test('three people from three teams stop the check too, two do not', async () => {
+  const { hub, before } = await settled()
+  const two = { ...teamFile('checkout', '  owen-price: engineer\n', ''), ...teamFile('settlement', '  chloe-dubois: engineer\n', '') }
+  const stopped = await run(hub, folderWith({ ...two, ...teamFile('platform', '  mateo-ruiz: platform\n', '') }), { before: before.seen })
+  assert.ok(stopped.said.some(line => line.includes('Nobody was taken out: 3 people would lose their access at once')))
+  assert.deepEqual([inTeam(hub, 'checkout').length, inTeam(hub, 'settlement').length, inTeam(hub, 'platform').length], [4, 3, 3])
+  await run(hub, folderWith(two), { before: before.seen })
+  assert.deepEqual([inTeam(hub, 'checkout').length, inTeam(hub, 'settlement').length], [3, 2])
 })
 
 test('a "go on" that the App pave did not send is refused', () => {
@@ -198,6 +225,11 @@ test('A third owner', async () => {
   assert.equal(after.good, false, 'a run that ends badly is an alarm')
   assert.ok(after.said.some(line => line.includes('An owner of the organisation has no line in strong-accounts.yaml')))
   assert.equal(hub.members.get(42), 'admin', 'the account keeps its right')
+  hub.person(99, 'somebody-else', 'admin')
+  const stranger = await run(hub, folderWith(), { before: before.seen })
+  assert.ok(hub.members.has(99), 'a program never puts an owner out, not even one without a line')
+  assert.ok(stranger.details.some(line => line.includes('somebody-else is an owner without a line')))
+  hub.members.delete(99)
   hub.members.set(42, 'member')
   hub.members.set(2, 'member')
   const missing = await run(hub, folderWith(), { before: before.seen })
@@ -220,9 +252,9 @@ test('below a pull request stands what it would change, and a merge does exactly
   const { hub, before } = await settled()
   const kept = withoutStrangers(before.seen, readOrg(folderWith()).org)
   const folder = folderWith({ ...teamFile('checkout', '  leila-haddad: engineer\n', ''), ...teamFile('settlement', 'members:\n', 'members:\n  leila-haddad: engineer\n') })
-  const text = await plan(folder, kept, false), lines = text.split('\n').filter(line => line.startsWith('  ')).map(line => line.trim())
+  const text = await plan(folder, kept), lines = text.split('\n').filter(line => line.startsWith('  ')).map(line => line.trim())
   assert.deepEqual(lines, ['leila-haddad leaves checkout', 'leila-haddad joins settlement'])
   const merged = await run(hub, folder, { before: before.seen })
   assert.deepEqual(merged.said.filter(line => line.startsWith('  done: ') && !line.includes('Share board')).map(line => line.slice(8)), lines)
-  assert.match(await plan(folder, undefined, false), /no run has looked at GitHub/)
+  assert.match(await plan(folder, undefined), /no run has looked at GitHub/)
 })
