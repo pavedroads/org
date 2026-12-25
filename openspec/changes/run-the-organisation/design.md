@@ -63,3 +63,4 @@ The number of a board stands in the description of its GitHub team, because `org
 - An invitation by an account's number, and `sign-in` for somebody who is no member yet.
 - Filling a board from the nightly copy. Our App copies the template and shares the copy, but only an owner can make it public (tried).
 - First files from Pave, rules and team within a minute.
+- On Free GitHub took the settings for unchangeable versions and for no machine of ours. Nobody has tried yet to change a version, or to bring such a machine.
