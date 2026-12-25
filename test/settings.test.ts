@@ -51,6 +51,13 @@ test('a rule that comes back without the list of who may go around it counts as 
   assert.ok(said.some(line => line.includes('GitHub does not say who may go around it')))
 })
 
+test('something that GitHub switched on by itself in a rule is found', async () => {
+  const hub = await settled(), folder = folderWith(LISTS), file = join(folder, 'settings/rules/main.json')
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/.*require_extra_approval_for_unattributed_changes.*\n/, ''))
+  const { details } = await run(hub, folder, { write: false })
+  assert.ok(details.includes('refunds, rule main: pull_request: require_extra_approval_for_unattributed_changes is true, and no file says so'))
+})
+
 test('a stranger who reads the run learns only that something differed', async () => {
   const hub = await settled()
   rule(hub, 'refunds', 'tags').enforcement = 'disabled'
