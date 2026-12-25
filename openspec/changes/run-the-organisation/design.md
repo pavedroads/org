@@ -59,9 +59,7 @@ The number of a board stands in the description of its GitHub team, because `org
 
 ## Not tried yet
 
-- An App without a key after a merge, Pave's call and the timer.
+- An App without a key, started by the timer. A merge and a call were seen on 25 December.
 - An invitation by an account's number, and `sign-in` for somebody who is no member yet.
-- Our App copies the template, shares the copy, makes it public, and fills a board from the nightly copy.
-- Files, rules and team within a minute.
-- On Free: unchangeable releases for all, what may start a workflow, no machine of ours.
-- An App reads all nine buttons.
+- Filling a board from the nightly copy. Our App copies the template and shares the copy, but only an owner can make it public (tried).
+- First files from Pave, rules and team within a minute.

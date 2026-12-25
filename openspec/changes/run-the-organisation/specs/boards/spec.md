@@ -24,7 +24,7 @@ The number of each board SHALL be written down where only our App and the owners
 
 ### Requirement: The frame is put right, the content is the team's
 
-Within the hour the check SHALL put back a board's name, who may see it, the team's right to write, and a board closed by hand. It SHALL never touch cards, columns, fields or views. Who was let in by hand no program can read, so Security looks once a month.
+Within the hour the check SHALL put back a board's name, the team's right to write, and a board closed by hand. Who may see it only an owner can change, so the check SHALL tell Security when that is wrong. It SHALL never touch cards, columns, fields or views. Who was let in by hand no program can read, so Security looks once a month.
 
 #### Scenario: Closed by mistake
 - **WHEN** Yuki closes Checkout's board
