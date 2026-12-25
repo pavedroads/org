@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { comparedWithBefore, readOrg } from '../programs/files.ts'
+import { FILES, folderWith, TODAY, type Files } from './company.ts'
+
+/** What the check says about these files, as "file:line: text". */
+const said = (changes: Files) => readOrg(folderWith(changes), TODAY).problems.map(one => `${one.file}:${one.line}: ${one.text}`)
+const only = (changes: Files, start: string, words: RegExp) => {
+  const all = said(changes)
+  assert.equal(all.length, 1, all.join('\n'))
+  assert.ok(all[0]!.startsWith(start), all[0])
+  assert.match(all[0]!, words)
+}
+
+test('the company of the tests has no mistake', () => assert.deepEqual(said({}), []))
+
+test('our own files have no mistake', () => {
+  const { problems, org } = readOrg(join(import.meta.dirname, '..'))
+  assert.deepEqual(problems, [])
+  assert.equal(org.teams.size, 5)
+})
+
+test('Too long', () => {
+  const guests = '# a comment\nan-auditor: {reason: yearly audit, until: 2027-02-08}\n', accounts = `${FILES['accounts.yaml']}an-auditor: 77\n`
+  only({ 'accounts.yaml': accounts, 'guests.yaml': guests }, 'guests.yaml:2:', /30 days at most, so until 2027-01-24/)
+  assert.deepEqual(said({ 'accounts.yaml': accounts, 'guests.yaml': guests.replace('2027-02-08', '2027-01-24') }), [])
+})
+
+test('Chloe can\'t take a week', () => {
+  const rota = (from: string, first: string) => ({ 'rota.yaml': `2026-12-21: {first: chloe-dubois, second: elin-berg}\n${from}: {first: ${first}, second: mateo-ruiz}\n` })
+  const swapped = readOrg(folderWith(rota('2027-01-04', 'ravi-shah')), TODAY)
+  assert.deepEqual(swapped.problems, [])
+  assert.deepEqual(swapped.org.rota.at(-1), { from: '2027-01-04', first: 'ravi-shah', second: 'mateo-ruiz' })
+  only(rota('2027-01-05', 'ravi-shah'), 'rota.yaml:2:', /no Monday/)
+  only(rota('2027-01-04', 'nobody-we-know'), 'rota.yaml:2:', /in no team/)
+  only({ 'rota.yaml': '2026-12-21: {first: chloe-dubois}\n' }, 'rota.yaml:1:', /needs two names/)
+  only(rota('2027-01-04', 'mateo-ruiz'), 'rota.yaml:2:', /second call to themselves/)
+})
+
+test('every mistake in a list is refused with its line', () => {
+  const repositories = FILES['repositories.yaml']!, accounts = FILES['accounts.yaml']!
+  only({ 'repositories.yaml': `${repositories}refunds: merchants\n` }, 'repositories.yaml:6:', /refunds stands in line 2 already/)
+  only({ 'repositories.yaml': `${repositories}ledger: treasury\n` }, 'repositories.yaml:6:', /There is no team treasury/)
+  only({ 'repositories.yaml': `${repositories}ledger: {team: settlement, visible: public}\n` }, 'repositories.yaml:6:', /visible is no word of this list/)
+  only({ 'repositories.yaml': `${repositories}team-checkout: merchants\n` }, 'repositories.yaml:6:', /the wiki of checkout/)
+  assert.match(said({ 'accounts.yaml': accounts.replace('owen-price: 14', 'owen-price:') })[0]!, /^accounts.yaml:6: owen-price needs the number/)
+  only({ 'accounts.yaml': `${accounts}somebody: 14\n` }, 'accounts.yaml:16:', /same number as owen-price/)
+  only({ 'accounts.yaml': accounts.replace('owen-price: 14\n', '') }, 'teams/checkout.yaml:12:', /owen-price has no number in accounts.yaml/)
+})
+
+test('An old name is wanted again', () => {
+  const read = (changes: Files) => readOrg(folderWith(changes), TODAY).org, repositories = FILES['repositories.yaml']!
+  const ended = repositories.replace('refunds: checkout', 'refunds: {team: checkout, retired: 2026-01-31}')
+  const [again] = comparedWithBefore(read({ 'repositories.yaml': ended }), read({}), repositories)
+  assert.equal(`${again!.line}: ${again!.text}`, '2: refunds ended on 2026-01-31. A name is given once, so take another one.')
+  const [gone] = comparedWithBefore(read({}), read({ 'repositories.yaml': repositories.replace('refunds: checkout\n', '') }), '')
+  assert.match(gone!.text, /The line of refunds is gone. A repository is retired, never forgotten/)
+  assert.deepEqual(comparedWithBefore(read({}), read({ 'repositories.yaml': ended }), ended), [])
+  // The name of a team that has ended is given once too: the line of its wiki remembers it.
+  only({ 'repositories.yaml': `${repositories}team-merchants: {team: merchants, retired: 2026-01-31}\n` }, 'repositories.yaml:6:', /The name of a team is given once/)
+})
+
+test('a team with a new name keeps the old one, and old lines still work', () => {
+  const treasury = { 'teams/settlement.yaml': null, 'teams/treasury.yaml': FILES['teams/settlement.yaml']!.replace('name: settlement', 'name: treasury\nwas: settlement') }
+  const { org, problems } = readOrg(folderWith(treasury), TODAY)
+  assert.deepEqual(problems, [])
+  assert.equal(org.repositories.get('payouts')!.team, 'treasury')
+  only({ 'teams/checkout.yaml': FILES['teams/checkout.yaml']!.replace('name: checkout', 'name: checkout\nwas: security') }, 'teams/checkout.yaml:4:', /security belongs to another team/)
+})
+
+test('Two names from one team', () => {
+  only({ 'strong-accounts.yaml': `${FILES['strong-accounts.yaml']}key-services: {platform: tom-okafor, security: mateo-ruiz}\n` }, 'strong-accounts.yaml:2:', /mateo-ruiz is not from Security. One of the two has to be./)
+})
+
+test('one person behind two accounts is refused', () => {
+  const teams = { 'teams/security.yaml': FILES['teams/security.yaml']!.replace('members:', 'invented: true\nmembers:').replace('amara-mensah: security', 'amara-mensah: {role: security, playedBy: tom-okafor}') }
+  only({ ...teams, 'accounts.yaml': `${FILES['accounts.yaml']}tom-emergency: {number: 90, person: tom-okafor}\n`, 'strong-accounts.yaml': 'github: {platform: tom-emergency, security: tom-okafor}\n' }, 'strong-accounts.yaml:1:', /One person stands behind both accounts/)
+})
+
+test('Mateo is to look after a secret store', () => {
+  // The line comes before the right, and it names what the account opens and whose it is.
+  only({ 'strong-accounts.yaml': `${FILES['strong-accounts.yaml']}secret-stores: {platform: mateo-emergency, security: daniel-cho}\n` }, 'strong-accounts.yaml:2:', /mateo-emergency has no number in accounts.yaml/)
+  const { org, problems } = readOrg(folderWith({ 'accounts.yaml': `${FILES['accounts.yaml']}mateo-emergency: {number: 91, person: mateo-ruiz}\n`, 'strong-accounts.yaml': `${FILES['strong-accounts.yaml']}secret-stores: {platform: mateo-emergency, security: daniel-cho}\n` }), TODAY)
+  assert.deepEqual(problems, [])
+  assert.equal(org.accounts.get('mateo-emergency')!.person, 'mateo-ruiz')
+})
+
+test('Our demo today', () => {
+  const { org } = readOrg(join(import.meta.dirname, '..'))
+  assert.deepEqual(org.doors.map(door => door.door), ['github', 'approval-machine', 'clusters-machine', 'key-services', 'secret-stores', 'sign-in'])
+  const real = new Set([...org.accounts.values()].map(account => account.person))
+  if (real.size === 1) for (const door of org.doors) assert.ok([door.platform, door.security].includes('no second person'), door.door)
+})
+
+test('the line of a key is the right one, also in a long form and below a comment', async () => {
+  const { lineOf } = await import('../programs/files.ts')
+  const text = '# refunds: no\nmembers:\n  leila: engineer   # owen: here\n  owen: {role: product, away: 2027-01-01}\nowen: 1\n'
+  assert.equal(lineOf(text, 'members', 'owen'), 4)
+  assert.equal(lineOf(text, 'members', 'owen', 'away'), 4)
+  assert.equal(lineOf(text, 'refunds'), 1)
+})

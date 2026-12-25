@@ -1,0 +1,11 @@
+# The few accounts that can change what our own rules protect. Each door has two people, one from Platform and one from Security.
+# Nobody gets such a right before the line is here, and somebody from Security who did not write it agrees to it.
+# The owners of the organisation count as real people of both teams, as long as these are invented.
+#
+# So far only one real person belongs to the company. A second one goes in the place of "no second person".
+github: {platform: u-ways, security: no second person}                # owners of the organisation on GitHub: everything there
+approval-machine: {platform: u-ways, security: no second person}      # signs what may start in production
+clusters-machine: {platform: u-ways, security: no second person}      # SSH to the machine of the three clusters
+key-services: {platform: u-ways, security: no second person}          # OpenBao: the key for permits, the keys of our Apps
+secret-stores: {platform: u-ways, security: no second person}         # OpenBao: the passwords of our apps
+sign-in: {platform: u-ways, security: no second person}               # Keycloak: who gets in at all
