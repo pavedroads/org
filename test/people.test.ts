@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { forEverybody, fromPave } from '../programs/people.ts'
@@ -298,6 +299,26 @@ test('a mistake in a list costs nobody their access', async () => {
   assert.equal(inTeam(hub, 'checkout').length, 4)
 })
 
+test('a run keeps what it saw, but not with a mistake in a list: then it did not look at everything', async () => {
+  const { hub } = await settled()
+  hub.team('a-team-made-by-hand')
+  hub.board('Mine', { creator: 'leila-haddad' })
+  // The program itself, as people.yml starts it: a mistake that only shows there has been live already.
+  const before = await run(hub, folderWith(), { write: false }), program = join(import.meta.dirname, '../programs/people.ts')
+  const keeps = (files: Files) => {
+    const folder = folderWith(files), file = join(folder, 'kept.json')
+    writeFileSync(join(folder, 'seen.json'), JSON.stringify(before.seen))
+    const { stdout } = spawnSync(process.execPath, [program, '--seen', 'seen.json', '--before', 'seen.json', '--keep', file], { cwd: folder, encoding: 'utf8' })
+    assert.match(stdout, /To know \(platform\): .*1 (board belongs|Mine)|Boards without a team: 7 Mine/)
+    assert.ok(!/before initialization|TypeError/.test(stdout), stdout)
+    const text = existsSync(file) ? readFileSync(file, 'utf8') : '{}'
+    assert.ok(!/by-hand|Mine/.test(text))
+    return (JSON.parse(text) as Seen).known?.length
+  }
+  assert.equal(keeps({}), 10)
+  assert.equal(keeps({ 'accounts.yaml': FILES['accounts.yaml']!.replace('owen-price: 14', 'owen-price: fourteen') }), undefined)
+})
+
 test('an owner by hand: the names go in with the command, and a run that writes needs the last look', () => {
   const program = join(import.meta.dirname, '../programs/people.ts')
   const { stdout, status } = spawnSync(process.execPath, [program, '--write', '--go-on', 'leila-haddad'], { encoding: 'utf8', cwd: folderWith(), env: { ...process.env, GH_TOKEN: '' } })
@@ -314,4 +335,7 @@ test('below a pull request stands what it would change, and a merge does exactly
   const merged = await run(hub, folder, { before: before.seen })
   assert.deepEqual(merged.said.filter(line => line.startsWith('  done: ') && !line.includes('Share board')).map(line => line.slice(8)), lines)
   assert.match(await plan(folder, undefined), /no run has looked at GitHub/)
+  // Four strokes in a file would end the box, and then the text could call somebody by name.
+  const sly = await plan(folderWith(teamFile('checkout', 'leila-haddad: engineer', 'leila-haddad: "````\\n@everybody"')), kept)
+  assert.ok(sly.includes("''''") && sly.split('````').length === 3, sly)
 })

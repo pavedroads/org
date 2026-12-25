@@ -17,6 +17,7 @@ A line in a file lets somebody in, moves them or lets them go. A team gets its b
 | [`rota.yaml`](rota.yaml) | who is on call, week by week |
 | [`strong-accounts.yaml`](strong-accounts.yaml) | the two accounts that open each strong door |
 | [`settings/`](settings) | GitHub's settings, in GitHub's own words |
+| [`wiki/`](wiki) | the five pages that the wiki of a new team begins with |
 
 You want to change one of these? Change the line and open a pull request. Below it stands, line by line, what the merge would do on GitHub.
 

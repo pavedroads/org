@@ -49,6 +49,7 @@ export type Options = {
 export type Result = Compared & { seen: Seen, problems: Problem[], failed: Failed[], good: boolean, details: string[] }
 
 const LISTS = ['accounts.yaml', 'guests.yaml', 'repositories.yaml']
+const NAMELESS = 'a-team-without-a-file'     // stands above the start of the program: whatever stands below it is not there yet
 const LOST: Note = { to: 'security', stops: true, say: 'Nothing is left of what the last run saw. So this one took nothing from anybody, made no repository, and put no issue on a board that came since then. The next one does all of it again, except those issues.' }
 
 export async function people(options: Options): Promise<Result> {
@@ -189,4 +190,3 @@ export function forEverybody(seen: Seen, folder: string): Seen {
     boards: seen.boards.map(one => shown.has(one.number) ? one : { node: '', number: one.number, title: '', closed: false, public: false, about: '', columns: [], ours: false })
   }
 }
-const NAMELESS = 'a-team-without-a-file'

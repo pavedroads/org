@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { FILES, folderWith, github, run, settled } from './company.ts'
 import type { StandIn } from './github.ts'
@@ -153,4 +155,17 @@ test('Checkout\'s first pages: the wiki is there, with its rules, and its people
   assert.deepEqual(wiki.commits, ['Initial commit'], 'GitHub makes the front page, and Pave writes the others')
   assert.deepEqual(wiki.rulesets.map(rule => rule.name).sort(), ['tags', 'wiki'])
   assert.match(wiki.description, /^Checkout: Takes payments\./)
+})
+
+test('the five pages that a new wiki begins with: every mark is one that Pave fills, and every link leads to one of them', () => {
+  const folder = join(import.meta.dirname, '../wiki'), pages = readdirSync(folder).sort()
+  assert.deepEqual(pages, ['README.md', 'ask-us.md', 'decisions.md', 'how-we-work.md', 'our-words.md'])
+  for (const page of pages) {
+    const text = readFileSync(join(folder, page), 'utf8')
+    for (const [, mark] of text.matchAll(/\{\{(.*?)\}\}/g)) assert.ok(['name', 'Name', 'purpose', 'board', 'today'].includes(mark!), `${page}: ${mark}`)
+    for (const [, to] of text.matchAll(/\]\((?!https:)([^)#]+)/g)) assert.ok(existsSync(join(folder, to!)), `${page} leads to ${to}`)
+  }
+  const front = readFileSync(join(folder, 'README.md'), 'utf8')
+  assert.match(front, /<!-- pave:card:start -->[^]*<!-- pave:card:end -->/, 'the place for the card')
+  for (const word of ['secret', 'customer', 'incident', 'open flaw']) assert.ok(front.includes(`no ${word}`) || front.includes(`No ${word}`), word)
 })
