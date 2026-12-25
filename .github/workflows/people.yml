@@ -16,21 +16,20 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      actions: read       # what the last good run saw
+      actions: read       # what the last run saw
       id-token: write     # stands in for a key: GitHub gives the rights to this run only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {ref: main, persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 26.15.1, package-manager-cache: false}
-      - name: What the last good run saw
+      - name: What the last run saw
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: sh programs/last-seen.sh people.yml seen last
+        run: sh programs/last-seen.sh last
       - id: app
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with: {client-id: Iv23liUkphuOgnTWc4xw, owner: pavedroads}
-      # It says what it would change. `--write` comes when a person has read that.
-      - run: node programs/people.ts --only-add --before last/seen.json --keep seen.json --news pave-request.json
+      - run: npm run --silent people -- --write --before last/seen.json --keep seen.json --news pave-request.json
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           SENDER: ${{ github.event.sender.login }}

@@ -64,7 +64,7 @@ export function compare(said: Wanted): Compared {
   const nameOf = new Map([...org.accounts.values()].map(account => [account.number, account.name]))
   const loginOf = new Map(seen.members.map(member => [member.number, member.login]))
   const belongs = belonging(org, today)
-  const used = new Set<number>()
+  const used = new Set<number>(), wrongEyes: string[] = []
 
   for (const team of org.teams.values()) {
     const about = team.name
@@ -87,11 +87,13 @@ export function compare(said: Wanted): Compared {
       used.add(it.number)
       changes.push(...putBoardRight(it, { title: name, closed: false, shortDescription: text }, about))
       // GitHub lets no App change who can see a board (tried on 25 December), so an owner does it.
-      if (it.public !== frame.public) notes.push({ to: 'security', say: `Board ${it.number} of ${team.name} is ${it.public ? 'open to everybody' : 'closed to strangers'}, and settings/board.yaml says otherwise. Only an owner can change that: on the board, Settings, Visibility.` })
+      if (it.public !== frame.public) wrongEyes.push(`${it.number} of ${team.name}`)
       if (withBoard(team.purpose, it.number) !== now?.description) changes.push({ say: `Write down that ${team.name} has board ${it.number}`, about, do: { kind: 'change team', team: team.name, fields: { description: withBoard(team.purpose, it.number) } } })
       changes.push({ say: `Share board ${it.number} with ${slugs.join(' and ')}`, about, every: true, do: { kind: 'share board', board: it.number, teams: slugs } })
     }
   }
+
+  if (wrongEyes.length) notes.push({ to: 'security', say: `Not ${frame.public ? 'open to everybody' : 'closed to strangers'}, as settings/board.yaml says: board ${wrongEyes.join(', ')}. Only an owner can change that: on the board, Settings, Visibility.` })
 
   const those = repositories(wanted, notes), waiting = new Set(those.flatMap(change => change.do.kind === 'wait for the first files' ? [change.about] : []))
   changes.push(...those.filter(change => !waiting.has(change.about)))

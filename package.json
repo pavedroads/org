@@ -10,7 +10,8 @@
     "test": "node --test \"test/*.test.ts\"",
     "types": "tsc --noEmit",
     "check": "node programs/check.ts",
-    "plan": "node programs/people.ts"
+    "people": "node programs/people.ts --only-add",
+    "settings": "node programs/settings.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

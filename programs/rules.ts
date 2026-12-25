@@ -15,6 +15,8 @@ export type Rules = { files: Map<string, Rule>, where: Map<string, 'everywhere' 
 
 const FOLDER = 'settings/rules'
 const WHERE = `${FOLDER}/where.yaml`
+/** Lines of where.yaml without a file of their own: the check inside `main`, and the list in actions.yaml of what may start a workflow. */
+const OTHERS = ['approval', 'starts']
 
 export function readRules(folder: string, repositories: Iterable<string>): { rules: Rules, problems: Problem[] } {
   const known = new Set(repositories), problems: Problem[] = []
@@ -29,12 +31,12 @@ export function readRules(folder: string, repositories: Iterable<string>): { rul
   const where: Rules['where'] = new Map()
   for (const [name, places] of Object.entries(isList(value) ? value : {})) {
     const no = (said: string) => void problems.push({ file: WHERE, line: lineOf(text, name), text: said, stops: true })
-    if (!files.has(name) && name !== 'approval') no(`There is no rule ${name}.`)
+    if (!files.has(name) && !OTHERS.includes(name)) no(`There is no rule ${name}.`)
     else if (places === 'everywhere' || places === 'nowhere') where.set(name, places)
     else if (Array.isArray(places) && places.every(one => known.has(one))) where.set(name, places)
     else no(`${name}: write everywhere, nowhere, or a list of repositories that stand in repositories.yaml.`)
   }
-  for (const name of [...files.keys(), 'approval']) if (!where.has(name) && !problems.length) problems.push({ file: WHERE, line: 1, stops: true, text: `The line for ${name} is missing.` })
+  for (const name of [...files.keys(), ...OTHERS]) if (!where.has(name) && !problems.length) problems.push({ file: WHERE, line: 1, stops: true, text: `The line for ${name} is missing.` })
   return { rules: { files, where }, problems }
 }
 

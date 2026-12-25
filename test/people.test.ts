@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fromPave } from '../programs/people.ts'
+import { readOrg } from '../programs/files.ts'
+import { fromPave, withoutStrangers } from '../programs/people.ts'
+import { plan } from '../programs/plan.ts'
 import { FILES, folderWith, github, inTeam, run, settled } from './company.ts'
 
 const teamFile = (name: string, from: string, to: string) => ({ [`teams/${name}.yaml`]: FILES[`teams/${name}.yaml`]!.replace(from, to) })
@@ -203,7 +205,6 @@ test('A third owner', async () => {
 })
 
 test('what a run keeps names nobody who is not in our files', async () => {
-  const { withoutStrangers } = await import('../programs/people.ts'), { readOrg } = await import('../programs/files.ts')
   const { hub } = await settled()
   hub.person(99, 'somebody-else', 'member')
   hub.teams.get('checkout')!.people.set(99, 'member')
@@ -213,4 +214,15 @@ test('what a run keeps names nobody who is not in our files', async () => {
   const { seen } = await run(hub, folderWith(), { write: false }), kept = JSON.stringify(withoutStrangers(seen, readOrg(folderWith()).org))
   assert.ok(JSON.stringify(seen).includes('somebody-else'))
   for (const word of ['somebody-else', 'one-more', 'hidden-thing']) assert.ok(!kept.includes(word), word)
+})
+
+test('below a pull request stands what it would change, and a merge does exactly that', async () => {
+  const { hub, before } = await settled()
+  const kept = withoutStrangers(before.seen, readOrg(folderWith()).org)
+  const folder = folderWith({ ...teamFile('checkout', '  leila-haddad: engineer\n', ''), ...teamFile('settlement', 'members:\n', 'members:\n  leila-haddad: engineer\n') })
+  const text = await plan(folder, kept, false), lines = text.split('\n').filter(line => line.startsWith('  ')).map(line => line.trim())
+  assert.deepEqual(lines, ['leila-haddad leaves checkout', 'leila-haddad joins settlement'])
+  const merged = await run(hub, folder, { before: before.seen })
+  assert.deepEqual(merged.said.filter(line => line.startsWith('  done: ') && !line.includes('Share board')).map(line => line.slice(8)), lines)
+  assert.match(await plan(folder, undefined, false), /no run has looked at GitHub/)
 })

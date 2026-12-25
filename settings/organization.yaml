@@ -1,0 +1,9 @@
+# The organisation, in GitHub's own words. The program behind settings.yml writes what stands here, reads it back, and leaves all else alone.
+organization:
+  default_repository_permission: none                # a right comes from a team, never from being a member
+  members_can_create_public_repositories: false      # a repository comes from a line in repositories.yaml
+  members_can_create_private_repositories: false
+  members_can_create_pages: false
+  members_can_fork_private_repositories: false
+  deploy_keys_enabled_for_repositories: false        # a key in a repository would belong to nobody
+immutable-releases: {enforced_repositories: all}     # a version that is out never changes

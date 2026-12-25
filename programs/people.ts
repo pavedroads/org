@@ -2,9 +2,9 @@
 //
 //   node programs/people.ts                    says what it would change, and changes nothing
 //   node programs/people.ts --write            does it, and looks again afterwards
-//   node programs/people.ts --seen FILE        asks nobody: compares with what the last good run saw
+//   node programs/people.ts --seen FILE        asks nobody: compares with what the last run saw
 //
-//   --before FILE    what the last good run saw. Without it this is the first run, and it only adds
+//   --before FILE    what the last run saw. Without it this is the first run, and it only adds
 //   --only-add       takes nothing away from anybody, and says what it left
 //   --only NAMES     only these teams, repositories or people, with commas: --only checkout,team-checkout
 //   --keep FILE      writes down what it saw, for the next run and for the check of a pull request
@@ -121,7 +121,8 @@ if (import.meta.main) {
       token: process.env.GH_TOKEN ?? '', open: !process.env.GITHUB_ACTIONS,
       fromPave: fromPave(process.env.SENDER, process.env.PAYLOAD)
     })
-    if (values.keep) writeFileSync(values.keep, JSON.stringify(withoutStrangers(result.seen, readOrg(values.folder).org), null, 1))
+    // A run that did not do all it wanted keeps nothing, so the next one looks back as far as this one.
+    if (values.keep && !result.failed.length && !result.problems.some(problem => problem.stops)) writeFileSync(values.keep, JSON.stringify(withoutStrangers(result.seen, readOrg(values.folder).org), null, 1))
     if (values.news) writeNews(values.folder, values.news, 'people.yml', result.details)
     if (!result.good) console.log('Not everything is as it should be. The lines above say what a person has to do.')
     process.exitCode = result.good ? 0 : 1

@@ -1,0 +1,32 @@
+# Keeps GitHub's settings as the files in settings/ say, and tells us what only an owner can change.
+# GitHub trusts exactly this file, on `main`, with the rights of the App `org-settings`, and only for these three starts (settings/apps.yaml).
+# So it keeps its name, and it never gets a button of its own.
+name: settings
+on:
+  push: {branches: [main]}
+  repository_dispatch: {types: [settings]}
+  schedule: [{cron: '53 * * * *'}]
+
+permissions: {}
+concurrency: {group: settings, cancel-in-progress: false}
+
+jobs:
+  settings:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write     # stands in for a key: GitHub gives the rights to this run only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: main, persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 26.15.1, package-manager-cache: false}
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with: {client-id: Iv23ligA3SyjJlSPs55S, owner: pavedroads}
+      - run: node programs/settings.ts --write --news pave-request.json
+        env: {GH_TOKEN: '${{ steps.app.outputs.token }}'}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: {name: pave-request, path: pave-request.json, if-no-files-found: ignore, retention-days: 14}
