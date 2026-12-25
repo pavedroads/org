@@ -1,0 +1,29 @@
+# What Dependabot looks at, and when. This is the only place that says it.
+# Pave copies the blocks that a repository needs into its `.github/dependabot.yml`, by pull request, and puts a changed copy right.
+# `deployments` never gets the block `docker`: Dependabot would rewrite the files that say what runs, and a new image goes live as a release only.
+#
+# A version of somebody else's waits seven days, so that others can find a bad one first. One that mends a known flaw never waits.
+version: 2
+updates:
+  - package-ecosystem: docker          # our own base images, so nothing to wait for
+    directory: /
+    schedule: {interval: daily}
+    cooldown: {default-days: 0}
+  - package-ecosystem: maven           # Java packages
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    groups: {small: {update-types: [minor, patch]}}
+  - package-ecosystem: helm            # OpenRiti's charts
+    directories: ["**/*"]
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+  - package-ecosystem: npm             # web packages, and what our own programs are built with
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    groups: {small: {update-types: [minor, patch]}}
+  - package-ecosystem: github-actions  # our pipeline
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7, exclude: ["pavedroads/*"]}
