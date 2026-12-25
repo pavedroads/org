@@ -24,12 +24,17 @@ Some of our programs read `org/repositories.yaml` line by line, without a reader
 
 ### Requirement: The repository of an app says its type and its name
 
-The repository of an app SHALL be called `app-<type>-<app>` (`specs/app-file`). Until the last app has its new name, a line with the name of the app alone SHALL be right too. One app SHALL have one repository, whatever the type. A name that is neither ours nor the one of an app SHALL be refused.
+The repository of an app SHALL be called `app-<type>-<app>` (`specs/app-file`). A line with the name of the app alone SHALL be refused, with the line to write. One app SHALL have one repository, whatever the type. A name that is neither ours nor the one of an app SHALL be refused.
 
 #### Scenario: One app, two repositories
 - **GIVEN** `app-api-refunds` belongs to Checkout
 - **WHEN** somebody adds the line `app-web-refunds: merchants`
 - **THEN** the check refuses it, and names the line that is there
+
+#### Scenario: Somebody writes the name of an app alone
+- **WHEN** a change adds the line `statements: merchants`
+- **THEN** the check refuses it, and shows `app-api-statements: merchants`
+- **AND** when somebody merges it all the same, no repository is made
 
 ### Requirement: A repository gets its new name by its line
 

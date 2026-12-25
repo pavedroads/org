@@ -63,7 +63,6 @@ The number of a board stands in the description of its GitHub team, because `org
 
 - An App without a key, started by the timer. A merge and a call were seen on 25 December.
 - An invitation by an account's number, and `sign-in` for somebody who is no member yet.
-- A new name for a real repository, given by our App. What GitHub takes along stands on [our page](../../../docs/a-repository-gets-a-new-name.md), from its own pages.
 - Filling a board from the nightly copy. Our App copies the template and shares the copy, but only an owner can make it public (tried).
 - First files from Pave, rules and team within a minute.
 - On Free GitHub took the settings for unchangeable versions and for no machine of ours. Nobody has tried yet to change a version, or to bring such a machine.

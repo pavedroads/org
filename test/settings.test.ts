@@ -62,11 +62,19 @@ function newName(): { before: string, folder: string } {
   return { before, folder }
 }
 
+/** GitHub as the files before say, while refunds has its old name. No run makes that any more, because the check refuses such a list. */
+async function early(before: string): Promise<Settings> {
+  const hub = github(), folder = folderWith(LISTS), where = 'settings/rules/where.yaml'
+  writeFileSync(join(folder, where), readFileSync(join(before, where), 'utf8').replace('refunds', 'app-api-refunds'))
+  assert.ok((await run(hub, folder)).good)
+  hub.notYet('app-api-refunds', 'refunds')
+  return hub
+}
+
 test('A rule was off when the repository got its new name', async () => {
   // people.yml and settings.yml start with the same merge, so the new name comes before this run, after it, or in the middle.
   for (const when of ['before', 'after', 'in the middle']) {
-    const hub = github(NAMES.map(name => name === 'app-api-refunds' ? 'refunds' : name)), { before, folder } = newName()
-    assert.ok((await run(hub, before)).good)
+    const { before, folder } = newName(), hub = await early(before)
     const it = hub.repos.get('refunds')!, rename = () => hub.fetch('https://api.github.com/repos/pavedroads/refunds', { method: 'PATCH', body: '{"name": "app-api-refunds"}' })
     it.rulesets.find(one => one.name === 'versions')!.enforcement = 'disabled'
     if (when === 'before') await rename()
@@ -84,8 +92,7 @@ test('A rule was off when the repository got its new name', async () => {
 
 test('a new name alone calls nobody', async () => {
   for (const when of ['before', 'after']) {
-    const hub = github(NAMES.map(name => name === 'app-api-refunds' ? 'refunds' : name)), { before, folder } = newName()
-    await run(hub, before)
+    const { before, folder } = newName(), hub = await early(before)
     if (when === 'before') await hub.fetch('https://api.github.com/repos/pavedroads/refunds', { method: 'PATCH', body: '{"name": "app-api-refunds"}' })
     const { details, good } = await run(hub, folder, { before, open: false })
     assert.deepEqual([good, details], [true, []], when)
