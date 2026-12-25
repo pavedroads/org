@@ -8,7 +8,7 @@ Who may do what decides everything else. On GitHub people, boards, rights and se
 
 - One line in a team's file lets a person in and out, on GitHub and at our sign-in. Two short lists name guests, and who is on call.
 - Every team gets a board and a wiki, and nobody can lose them.
-- One list names every repository, the team that answers for it, and what it was called before. The repository of an app says its type and its name.
+- One list names every repository and the team that answers for it. The name of a repository says whose it is: one of our own its team, and that of an app its type and its name.
 - GitHub's settings stand in one folder. A click is put back within the hour, or somebody hears of it.
 - One file keeps packages, bases and pipelines current.
 - The few accounts that can do anything stand on a list, with two people each.
@@ -34,6 +34,6 @@ None. This is the first change.
 ## Impact
 
 - A right comes from a file only. Owners click only the list of buttons.
-- Leans on `specs/team-file`, `guardrails/approval`, `clusters/alarms`, `clusters/signals`, `pave/github-link`, `pave/clock` and `pave/sign-in`.
-- Pave, `guardrails/approval` and the sign-in read from here who is who.
+- Leans on `specs/team-file`, `security-guardrails/approval`, `platform-clusters/alarms`, `platform-clusters/signals`, `platform-pave/github-link`, `platform-pave/clock` and `platform-pave/sign-in`.
+- Pave, `security-guardrails/approval` and the sign-in read from here who is who.
 - By hand, by an owner: the buttons, the App `sign-in`, the board's template, the first pull request.

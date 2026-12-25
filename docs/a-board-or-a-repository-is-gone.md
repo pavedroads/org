@@ -8,7 +8,7 @@ Only an owner can delete one, or give a repository another name. The next run of
 
 This does not work while somebody has a fork of it. Then the copy of last night is the way.
 
-**It was meant.** Then say so in its line, with the day: `app-api-refunds: {team: checkout, was: refunds, retired: 2026-12-25}`. The runs are green again, and nobody ever gets the name a second time.
+**It was meant.** Then say so in its line, with the day: `product-api-refunds: {team: checkout, retired: 2026-12-25}`. The runs are green again, and nobody ever gets the name a second time.
 
 **A board.** GitHub keeps nothing. It comes back from last night's copy:
 

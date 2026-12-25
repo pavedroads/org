@@ -16,7 +16,7 @@ const PRIVATE = 'security-porthos-results'
 /** The page of the handbook that says why a name stays used. */
 const TAKEN = 'name-is-taken'
 
-/** The name right before this one: pave for platform-pave, and app-api-payments for product-api-payments. `was` says it for the one run that gives the new name. */
+/** The name right before this one: one of our own without the team, and for an app what `specs` says. `was` names it for the one run that gives the new name. */
 export const olderName = (name: string): string | undefined => STAYS.includes(name) ? /^(?:platform|security)-(.+)$/.exec(name)?.[1] : namesOf(name)[0] === name ? namesOf(name)[1] : undefined
 
 export type Role = typeof ROLES[number]

@@ -14,7 +14,7 @@ Their right to write ends within a minute of the merge, before anybody new gets 
 
 Then an owner takes them out of the organisation by hand: on GitHub, People, their name, "Remove from organization". Until that is done every run of `people.yml` is red and says "The last step is left for 1 account that has no line here any more". Everybody can read our runs, so it does not say who. An owner sees the name with `GH_TOKEN=$(gh auth token) npm run people`. (The program could do this step too. `--keep-members` in `package.json` holds it back until an owner says yes.)
 
-Are or were they on call? Then take their key out of `clusters/programs/by-hand.yaml` too, the part `keys`. It opens the emergency door, and no program takes it away.
+Are or were they on call? Then take their key out of `platform-clusters/programs/by-hand.yaml` too, the part `keys`. It opens the emergency door, and no program takes it away.
 
 Do they have one of the two strong accounts of a door? Then `strong-accounts.yaml` needs another name first, and the check says so.
 

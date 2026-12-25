@@ -20,10 +20,10 @@ Says how one file keeps the packages, base images and pipelines of every reposit
 
 ### Requirement: Dependabot never touches what runs
 
-`deployments` SHALL never get the block for images, because Dependabot would then rewrite the files that say what runs. A new image SHALL reach production as a release only (`pave/releases`).
+`platform-deployments` SHALL never get the block for images, because Dependabot would then rewrite the files that say what runs. A new image SHALL reach production as a release only (`platform-pave/releases`).
 
 #### Scenario: Somebody adds the block
-- **WHEN** a pull request gives `deployments` the block for images
+- **WHEN** a pull request gives `platform-deployments` the block for images
 - **THEN** the check refuses it and says why
 
 ### Requirement: A new package waits a week
@@ -40,7 +40,7 @@ A new version of somebody else's package SHALL wait 7 days before Dependabot off
 
 ### Requirement: The level decides who merges
 
-At level 2 (`agents/levels`) a person SHALL agree to an update. At level 3 Pave SHALL merge it once every check has passed, but only while every commit is from Dependabot or `upkeep` and only version lines changed. A new major version, a new maker and the end of a base always go to a person. In `org`, `workflows`, `guardrails`, `clusters` and `agents` two of us SHALL read each update. `guardrails/approval` judges all this, never Pave.
+At level 2 (`platform-agents/levels`) a person SHALL agree to an update. At level 3 Pave SHALL merge it once every check has passed, but only while every commit is from Dependabot or `upkeep` and only version lines changed. A new major version, a new maker and the end of a base always go to a person. In `org`, `platform-workflows`, `security-guardrails`, `platform-clusters` and `platform-agents` two of us SHALL read each update. `security-guardrails/approval` judges all this, never Pave.
 
 #### Scenario: A small step at level 3
 - **WHEN** Dependabot offers a small step for payments, and every check passes
@@ -52,7 +52,7 @@ At level 2 (`agents/levels`) a person SHALL agree to an update. At level 3 Pave 
 
 ### Requirement: A waiting update is seen
 
-An update that has waited for 14 days, and a repository where Dependabot has stopped, SHALL stand on the team's morning list (`pave/portal-pages`). Dependabot stops when nobody has reacted for 90 days, and only a banner on GitHub says so.
+An update that has waited for 14 days, and a repository where Dependabot has stopped, SHALL stand on the team's morning list (`platform-pave/portal-pages`). Dependabot stops when nobody has reacted for 90 days, and only a banner on GitHub says so.
 
 #### Scenario: Nobody looked for three months
 - **WHEN** Dependabot has stopped in merchant-app

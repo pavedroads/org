@@ -7,7 +7,7 @@
 ## Goals / Non-Goals
 
 - Goals: one truth in files, two programs as small as possible, and nothing that calls in.
-- Non-goals: what a team file may say (`specs/team-file`), who must say yes (`guardrails/approval`), and accounts that a company manages itself.
+- Non-goals: what a team file may say (`specs/team-file`), who must say yes (`security-guardrails/approval`), and accounts that a company manages itself.
 
 ## Decisions
 
@@ -17,7 +17,7 @@
 
 **People sign in through `sign-in`,** an App without any right. Our sign-in gets a token from GitHub for each person, and a stolen one then shows only what everybody can read. Looked at: `pave` and `porthos`, where it could change branches or write issues, and which only members of the organisation can use.
 
-**Who sees an image is tried,** by fetching it without a sign-in, because GitHub gives no App a list. The names come from `deployments`, `images` and `clusters`.
+**Who sees an image is tried,** by fetching it without a sign-in, because GitHub gives no App a list. The names come from `platform-deployments`, `platform-images` and `platform-clusters`.
 
 **TypeScript on Node 26 with one package,** a YAML reader, copied into `org` with its checksum. Nothing is installed while a program holds a right. For the same reason the words of `specs` lie here as a copy to the letter, and a test compares it with the package of the commit that `package.json` names.
 
@@ -33,7 +33,7 @@ an-auditor: {reason: yearly audit, until: 2027-01-20}         # guests.yaml
 github: {platform: a-real-account, security: no second person}  # strong-accounts.yaml, no separate account yet
 ```
 
-**The line of an app ties two names together,** `app-api-refunds: {team: checkout, was: refunds}`, and this list is the only place that does. The new name comes first in a run, and everything else is compared as if it were there already: so one change can bring a new name, a new team and a new person. Looked at: GitHub's own number of the repository in each line. It would prove that two names are one repository, but nobody can read it, and a new app has none before the merge.
+**`was` ties two names together for one run,** `product-api-refunds: {team: checkout, was: old-name}`. Afterwards the words in `specs` know what a repository was called, and the line says no more than whose it is. The new name comes first in a run, and everything else is compared as if it were there already: so one change can bring a new name, a new team and a new person. Looked at: GitHub's own number of the repository in each line. It would prove that two names are one repository, but nobody can read it, and a new app has none before the merge.
 
 The number of a board stands in the description of its GitHub team, because `org-admin` may not write files.
 

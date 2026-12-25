@@ -8,7 +8,7 @@ Which few accounts can change what our rules protect, who holds them, and who he
 
 ### Requirement: One list names every strong account
 
-`org/strong-accounts.yaml` SHALL name the two owners of the GitHub organisation, and who administers the key services, the approval machine, the secret stores, the sign-in and (through SSH) the machine of the clusters. Nobody SHALL have such a right without a line, and somebody from Security who did not write it agrees to every change. While Platform and Security are invented teams, an owner on it SHALL count as a real person of both (`guardrails/approval`), and may sign in.
+`org/strong-accounts.yaml` SHALL name the two owners of the GitHub organisation, and who administers the key services, the approval machine, the secret stores, the sign-in and (through SSH) the machine of the clusters. Nobody SHALL have such a right without a line, and somebody from Security who did not write it agrees to every change. While Platform and Security are invented teams, an owner on it SHALL count as a real person of both (`security-guardrails/approval`), and may sign in.
 
 #### Scenario: Mateo is to look after a secret store
 - **WHEN** Tom asks for a line for Mateo
@@ -28,7 +28,7 @@ Each of these doors SHALL have two named people, one from Platform and one from 
 
 ### Requirement: The other person hears of a sign-in
 
-When a strong account opens one of these doors, the other person of the pair SHALL have an alarm within five minutes (`clusters/alarms`). Which account, which door and when SHALL stand behind our sign-in, not in the public issue. Only GitHub shows an owner's sign-in to nobody else. There the next check SHALL tell both owners what is different from our files.
+When a strong account opens one of these doors, the other person of the pair SHALL have an alarm within five minutes (`platform-clusters/alarms`). Which account, which door and when SHALL stand behind our sign-in, not in the public issue. Only GitHub shows an owner's sign-in to nobody else. There the next check SHALL tell both owners what is different from our files.
 
 #### Scenario: Tom opens the approval machine at night
 - **WHEN** Tom signs in to it at 02:00 to mend something
