@@ -1,6 +1,6 @@
 # org
 
-People, teams, repositories and GitHub's settings, as files.
+People, teams, repositories and GitHub's settings, as files. What it promises, and how far it is: [the spec](openspec/changes/run-the-organisation/proposal.md), and [what is done and what is not](openspec/changes/run-the-organisation/tasks.md).
 
 A line in a file lets somebody in, moves them or lets them go. A team gets its board and its wiki the same way. Nobody clicks, and whatever somebody clicked anyway is put right within the hour.
 
@@ -58,6 +58,8 @@ export GH_TOKEN=$(gh auth token)
 npm run people            # needs an owner of the organisation, signed in with gh
 npm run settings          # needs the right admin:org too: gh auth refresh --scopes admin:org
 ```
+
+**Not there yet:** a program that puts a deleted board back, although there is a copy of every night. The check `approval` in our own repositories, which waits for the first real passkey. And GitHub's own clock has not started the two programs so far, so Pave starts them each hour.
 
 To change something by hand, see [The check has stopped](docs/the-check-has-stopped.md#an-owner-by-hand).
 
