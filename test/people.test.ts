@@ -138,7 +138,7 @@ test('with --keep-members whoever has no line at all is left to an owner, every 
   assert.ok(hub.members.has(14))
   assert.deepEqual(after.held.map(change => change.do.kind), ['put person out'])
   assert.equal(after.good, false)
-  assert.ok(after.said.some(line => line.includes('1 account without a line is still in the organisation. An owner takes them out by hand')))
+  assert.ok(after.said.some(line => line.includes('The last step is left for 1 account that has no line here any more. An owner takes it out by hand')))
   assert.ok(after.details.some(line => line.startsWith('For Security: Without a line, and still in the organisation: owen-price.')), 'Security reads who it is')
   assert.ok(!after.said.join('\n').includes('owen-price is'), 'and strangers do not')
   hub.members.delete(14)
