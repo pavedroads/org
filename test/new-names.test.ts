@@ -93,6 +93,21 @@ test('A list still says the old name', () => {
   }
 })
 
+test('A list still says the old name, and somebody merges it all the same: a new app gets every rule, and nobody loses one', async () => {
+  for (const wrong of ['refunds', 'nobody-we-know']) {
+    const { hub, before } = await settled(BEFORE), folder = folderWith(refunds(NEW, 'app-api-loyalty: merchants')), rules = (name: string) => JSON.stringify(hub.repos.get(name)!.rulesets), payouts = rules('payouts')
+    writeFileSync(join(folder, 'settings/rules/where.yaml'), `wiki: everywhere\ntags: everywhere\nmain: everywhere\napproval: {everywhereBut: [${wrong}]}\nversions: everywhere\nstarts: everywhere\n`)
+    // What a run saw counts only when no file has a mistake, so each one goes on from the last good look.
+    await run(hub, folder, { before: before.seen })
+    hub.repos.get('app-api-loyalty')!.commits.push('First files')
+    const after = await run(hub, folder, { before: before.seen })
+    assert.equal(after.good, false, 'every run is red until the list is right')
+    assert.deepEqual(Object.fromEntries(hub.repos.get('app-api-loyalty')!.teams), { merchants: 'push' })
+    assert.match(rules('app-api-loyalty'), /"required_status_checks":\[\{"context":"approval","integration_id":6385411\}\]/, wrong)
+    assert.equal(rules('payouts'), payouts)
+  }
+})
+
 test('one mistake gets one answer, also when a list names that repository', () => {
   const line = 'app-api-refunds: {team: checkout, was: payouts}', at = list.split('\n').indexOf('refunds: checkout') + 1
   assert.deepEqual(said('[org, app-api-refunds]', refunds(line)), [`repositories.yaml:${at}: was names the same app, so in the line of app-api-refunds it can only be refunds, and not payouts.`])
