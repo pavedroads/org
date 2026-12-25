@@ -189,7 +189,9 @@ export class StandIn {
       if (repo.private) return { status: 403, body: { message: 'Upgrade to GitHub Pro or make this repository public to enable this feature.' } }
       if (method === 'GET') return { status: 200, body: repo.rulesets.map(({ id, name, target, enforcement }) => ({ id, name, target, enforcement })) }
       if (repo.rulesets.some(rule => rule.name === body.name)) return { status: 422, body: { message: 'Validation Failed', errors: ['Name must be unique'] } }
-      repo.rulesets.push({ id: this.#next++, ...body })
+      // GitHub fills in what is left out, and one of these is switched on (seen on 25 December).
+      const filled = body.rules.map((rule: Body) => rule.type !== 'pull_request' ? rule : { ...rule, parameters: { allowed_merge_methods: ['merge', 'squash', 'rebase'], required_reviewers: [], dismissal_restriction: { enabled: false, allowed_actors: [] }, require_extra_approval_for_unattributed_changes: true, ...rule.parameters } })
+      repo.rulesets.push({ id: this.#next++, ...body, rules: filled })
       return { status: 201, body: repo.rulesets.at(-1) }
     }
     if (rest === '/commits') return repo.commits.length ? { status: 200, body: repo.commits.toReversed().map(message => ({ commit: { message } })) } : { status: 409, body: { message: 'Git Repository is empty.' } }

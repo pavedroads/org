@@ -96,6 +96,13 @@ test('a stranger who took over an old name gets nothing', async () => {
   assert.ok(!hub.members.has(99))
 })
 
+test('somebody in no team yet comes in, and gets nothing but the door', async () => {
+  const { hub, before } = await settled()
+  hub.person(88, 'nora-lind')
+  await run(hub, folderWith({ 'accounts.yaml': `${FILES['accounts.yaml']}nora-lind: 88\n` }), { before: before.seen })
+  assert.deepEqual(hub.changes.map(change => change.body).filter(body => body?.invitee_id), [{ invitee_id: 88, role: 'direct_member', team_ids: [] }])
+})
+
 test('Leila moves to Settlement', async () => {
   const { hub, before } = await settled()
   const after = await run(hub, folderWith({ ...teamFile('checkout', '  leila-haddad: engineer\n', ''), ...teamFile('settlement', 'members:\n', 'members:\n  leila-haddad: engineer\n') }), { before: before.seen })

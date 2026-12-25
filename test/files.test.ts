@@ -73,6 +73,14 @@ test('Two names from one team', () => {
   only({ 'strong-accounts.yaml': `${FILES['strong-accounts.yaml']}key-services: {platform: tom-okafor, security: mateo-ruiz}\n` }, 'strong-accounts.yaml:2:', /mateo-ruiz is not from Security. One of the two has to be./)
 })
 
+test('somebody who has left, and a door that does not say who is missing, are refused', () => {
+  const strong = (line: string) => ({ 'strong-accounts.yaml': `${FILES['strong-accounts.yaml']}key-services: ${line}\n` })
+  const gone = { 'teams/security.yaml': FILES['teams/security.yaml']!.replace('  daniel-cho: security\n', '') }
+  only({ ...gone, ...strong('{platform: tom-okafor, security: daniel-cho}') }, 'strong-accounts.yaml:2:', /daniel-cho is not from Security/)
+  only(strong('{platform: tom-okafor}'), 'strong-accounts.yaml:2:', /needs two people.*Where one is missing, write: no second person/)
+  assert.deepEqual(said(strong('{platform: tom-okafor, security: no second person}')), [])
+})
+
 test('one person behind two accounts is refused', () => {
   const teams = { 'teams/security.yaml': FILES['teams/security.yaml']!.replace('members:', 'invented: true\nmembers:').replace('amara-mensah: security', 'amara-mensah: {role: security, playedBy: tom-okafor}') }
   only({ ...teams, 'accounts.yaml': `${FILES['accounts.yaml']}tom-emergency: {number: 90, person: tom-okafor}\n`, 'strong-accounts.yaml': 'github: {platform: tom-emergency, security: tom-okafor}\n' }, 'strong-accounts.yaml:1:', /One person stands behind both accounts/)

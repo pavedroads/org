@@ -72,3 +72,6 @@
 - what: Our picture, and the repositories that stand first on our page
   want: our own mark, and the six that a visitor should open first
   seenBy: Security, monthly
+- what: Only allow secure two-factor methods (no codes by text message)
+  want: off, until the owner has decided. We suggest to switch it on
+  seenBy: Security, monthly
