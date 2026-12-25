@@ -12,6 +12,7 @@
 - [ ] 1.5 Try the two Apps without a key. Since 25 December GitHub trusts `people.yml` for `org-admin` and `settings.yml` for `org-settings`, both on `main` of `org`, after a merge (`push`), a call (`repository_dispatch`) or the timer (`schedule`). See that each of these three starts gets a token, and that a pull request, another branch and another file get none. A start by hand is a call too, so see that neither file has GitHub's own button for it (`workflow_dispatch`). Then, by hand, by an owner: throw the first keys away, and see that they open nothing any more.
   - Open: a merge and a call got a token, another branch and another file got none (401). The timer has to be seen, and an owner still has to throw the first keys away.
 - [ ] 1.6 By hand, by an owner, in the browser: make the App `sign-in`, open to everybody and without any right, with the address of our sign-in. This waits for the owner's yes, until then `porthos` is used: GitHub has taken the same address there. Only members of the organisation can use that one, so until then somebody new sends their number, and is invited before they sign in. With `sign-in`, see that an account outside the organisation can prove itself, and that its token shows nothing that a stranger can't see.
+  - Open: it waits for the owner. Until then the way goes through `porthos`, so somebody new sends their number and is invited before they sign in.
 
 ## 2. What both programs share
 
@@ -54,6 +55,7 @@
 - [ ] 6.3 Make a wiki with its five pages and, with Pave, the card on its front page. See that a commit by the role `product` goes in, that a forced push is refused, and that the text outside the marks is the same to the letter.
   - Open: the wikis stand, with their rules. The five pages for a new one stand in `wiki/`, and Pave does not copy them yet.
 - [ ] 6.4 Write the org handbook in `team-platform/org/`, with `calendar.yaml`. The calendar begins with the domain, with Kubernetes 1.35, whose support ends on 28 February 2027, and with the next look at QEMU, its network library, the base image of its container, the two system images and `barman-cloud`, whose maker signs nothing (`specs/image-file`). The first page of the handbook is the domain: each record, and first the proof to GitHub, then the way there (`handbook/company-site`). See that somebody who did not write it finds who renews the domain, how the demo gets an address of its own, and what to do without the owner. A page whose date has passed brings one card and no second one, a test line that ends in 30 days brings an issue, and the check for private things passes.
+  - Seen on 25 December: the handbook is there, with `calendar.yaml`. Pave read it, and two days that come near got one card each on Platform's board. Open: nobody who did not write it has looked in it for the domain, the address of the demo, or what to do without the owner.
 - [ ] 6.5 Make the nightly copy, and write the page "A board or a repository is gone". Follow it: delete a test board by hand, bring it back, and compare every column and card. See that nobody can open the copy without our key.
   - Open: the copy is made and locked for Pave, with the key in `settings/pave.pub`. Nobody has opened one and put a board back with it, and no program does that yet.
 
@@ -62,6 +64,7 @@
 - [ ] 7.1 Make the copy of `dependabot.yml` for each repository, and write the page "An update waits". See that `deployments` has no block for images, that a request with this one file goes in without a person, and that one with a second file waits.
   - Open: on 25 December Pave brought the file into sixteen repositories, each as a request with this one file, and merged each when it was green. The one of `deployments` names no images. That a second file makes such a request wait was tried against the stand-in only.
 - [ ] 7.2 Test the waiting. See that a package of two days is left alone, that a fix for a flaw comes at once, and that a repository where Dependabot has stopped is on the morning list.
+  - Open: the days of waiting stand in every copy of the file. Nobody has seen a package wait and then come: that takes days.
 
 ## 8. Strong accounts, and the whole
 
