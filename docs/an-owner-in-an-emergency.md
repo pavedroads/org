@@ -24,7 +24,7 @@ It is for one case: the approval machine is broken, and what mends it can't get 
 | Where | What | When |
 |---|---|---|
 | GitHub's own log | who switched the rule off, who switched it on, and when. Nobody can change it | at once |
-| `settings.yml` here | puts the rule back by itself, and Security reads in Pave what was different | within the hour. It says nothing when the rule is back before it looks |
+| `settings.yml` here | puts the rule back by itself, and Security reads in Pave what was different | within the hour, as long as Pave runs, because Pave starts it. GitHub's own timer is the second way in, and has not started one run of ours so far. It says nothing when the rule is back before it looks |
 | the look from outside | "a commit came past us", for `org` and `guardrails`: who may do what, and what nobody may. The old files count until somebody has read the new ones | within minutes |
 | the permit for production | none for a version that holds such a commit: "Nobody else has read the change" | at the next release |
 
