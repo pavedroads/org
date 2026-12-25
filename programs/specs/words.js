@@ -47,9 +47,11 @@ export const noSecondPerson = 'no second person'
 // ---------------------------------------------------------------- repositories
 
 /** Others install what these seven make, so they have versions. Shared file: tool.yml. */
-export const tools = /** @type {const} */ (['pave', 'golden-paths', 'workflows', 'clusters', 'guardrails', 'porthos', 'agents'])
+export const tools = /** @type {const} */ (['platform-agents', 'platform-clusters', 'platform-golden-paths', 'platform-pave', 'platform-workflows', 'security-guardrails', 'security-porthos'])
 /** No versions here, main is the truth. Shared file: repository.yml. Every repository team-NAME belongs to them too. */
-export const plain = /** @type {const} */ (['.github', 'deployments', 'handbook', 'images', 'org', 'specs', 'porthos-results'])
+export const plain = /** @type {const} */ (['.github', 'handbook', 'org', 'platform-deployments', 'platform-images', 'security-porthos-results', 'specs'])
+/** What our repositories hold, in one word: `pave` lives in platform-pave. No app is called so. Some of these names are images in our own store, and nobody should take one thing for the other. */
+export const ourThings = /** @type {readonly string[]} */ ([...tools, ...plain].map(name => name.replace(/^(platform|security)-/, '')))
 
 /** Which shared file a repository has to call follows from its name alone. @param {string} repository @returns {'tool.yml' | 'repository.yml' | 'app.yml'} */
 export function sharedFileOf(repository) {
@@ -57,7 +59,7 @@ export function sharedFileOf(repository) {
   return /** @type {readonly string[]} */ (plain).includes(repository) || repository.startsWith('team-') ? 'repository.yml' : 'app.yml'
 }
 
-/** Programs of ours whose image is not called like its repository: `images:` in the tool.yaml of pave and clusters, and those of guardrails and porthos. Our own store keeps the image of an app under the app's name, so an app called `people` would lie in the place of our sign-in. */
+/** Programs of ours whose image is called like none of `ourThings`: `images:` in the tool.yaml of platform-pave and platform-clusters, and those of security-guardrails and security-porthos. Our own store keeps the image of an app under the app's name, so an app called `people` would lie in the place of our sign-in. */
 export const programs = /** @type {const} */ (['agents-place', 'blocked', 'by-hand', 'last-check-test', 'letterbox', 'look', 'look-door', 'outward', 'pave-approval', 'people', 'portal', 'porthos-test', 'staff-door'])
 
 /** No app, component or resource can be called like one of these words. `constructor`: JavaScript finds it in every map, although nobody wrote it there. `k3s`: the clusters take a pass with this name for their own. */
@@ -65,18 +67,34 @@ export const takenWords = /** @type {readonly string[]} */ ([...everybodyWords, 
 /** OpenRiti's own objects end like this, so no component or resource can. */
 export const takenEndings = /** @type {const} */ (['-next', '-rw', '-ro', '-r'])
 /** Can no app be called so? It is a word, a repository or a program of ours, or begins like a repository. @param {string} name */
-export const isTakenForApps = name => [...takenWords, ...tools, ...plain, ...programs].includes(name) || /^(team|app)-/.test(name)
+export const isTakenForApps = name => [...takenWords, ...tools, ...plain, ...ourThings, ...programs].includes(name) || /^(team|product|app)-/.test(name)
 
-/** The repository of an app: app-api-payments. @param {string} type one of componentTypes: what the app was made as, for good @param {string} app */
-export const appRepository = (type, app) => `app-${type}-${app}`
-const oneApp = new RegExp(`^(?:app-(?:${componentTypes.join('|')})-)?([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$`)
+/** The repository of the shared build, whose name stands in each of its signatures. Up to v1.1.0 it was called workflows, and what those versions signed still runs. @param {string} version */
+export const buildHome = version => (/^v1\.[01]\.\d+$/.test(version) ? 'workflows' : 'platform-workflows')
+
+/** The repository of an app: product-api-payments. @param {string} type one of componentTypes: what the app was made as, for good @param {string} app */
+export const appRepository = (type, app) => `product-${type}-${app}`
+/** What stands before the app in the name of its repository. Up to 25 December 2026 it was app-<type>-, and before that nothing. What was built then still runs. */
+const front = new RegExp(`^(?:product|app)-(${componentTypes.join('|')})-(?=.)`)
 /**
- * The app that lives in a repository: payments for app-api-payments, and for payments too, the form of before.
- * Nothing for a repository of ours, and nothing for a name that no app can have: app-api-pave is not the app pave. @param {string} repository @returns {string | undefined}
+ * The app that lives in a repository: payments for product-api-payments, and for the names of before too, app-api-payments and payments.
+ * Nothing for a repository of ours, and nothing for a name that no app can have: product-api-pave is not the app pave. @param {string} repository @returns {string | undefined}
  */
 export function appOf(repository) {
-  const app = oneApp.exec(repository)?.[1]
-  return app && app.length <= longestName && !isTakenForApps(app) ? app : undefined
+  const app = withoutFront(repository)
+  return /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(app) && app.length <= longestName && !isTakenForApps(app) ? app : undefined
+}
+/** The name behind the front, also a wrong one: `appOf` says whether an app can be called so. @param {string} repository */
+export function withoutFront(repository) { return repository.replace(front, '') }
+
+/**
+ * Every name that the repository of an app has had, the newest first: product-api-payments, app-api-payments, payments. An image, a signature or
+ * a record from before carries an older one, and nobody else ever gets it. Only for what is there already: whatever is made now has the first name.
+ * @param {string} repository @returns {string[]}
+ */
+export function namesOf(repository) {
+  const type = front.exec(repository)?.[1], app = appOf(repository)
+  return type && app ? [appRepository(type, app), `app-${type}-${app}`, app] : [repository]
 }
 
 // ---------------------------------------------------------------- addresses
@@ -85,7 +103,7 @@ export function appOf(repository) {
 export const address = 'pavedroads.localhost:7080'
 
 /**
- * Every name in front of the address, and where it leads. `clusters` compares its files with this list.
+ * Every name in front of the address, and where it leads. `platform-clusters` compares its files with this list.
  * `tls`: the door only passes it on. `closed`: nothing answers there yet.
  * @type {Record<string, { to: 'door' | 'platform' | 'nonprod' | 'production' | 'files' | 'approval', port?: number, tls?: true, closed?: true, what: string }>}
  */
@@ -181,7 +199,7 @@ export const labels = /** @type {const} */ ({ size: ['patch', 'minor', 'major'],
 /** GitHub's own words for a release, and what they say here. */
 export const releaseWords = /** @type {const} */ (['Draft', 'Pre-release', 'Latest'])
 /** Pave starts a workflow of ours with one of these events, and nothing else does. */
-export const events = /** @type {const} */ ({ people: 'org', settings: 'org', look: 'porthos', release: 'a tool', site: 'handbook', tests: 'agents' })
+export const events = /** @type {const} */ ({ people: 'org', settings: 'org', look: 'security-porthos', release: 'a tool', site: 'handbook', tests: 'platform-agents' })
 /** The branch of a pull request that Pave opened. @param {string} record */
 export const branchOf = record => `pave/${record}`
 /** Last lines of a text that Pave or a build writes on GitHub, read back by the others. */
@@ -238,7 +256,7 @@ export const title = name => name.charAt(0).toUpperCase() + name.slice(1)
 
 export const words = {
   apiVersion, organisation, kinds, environments, tiers, dataWords, componentTypes, resourceTypes, sizes, everybodyWords, longestName, roles, rolesOfOneTeam, defaults, imageUses, rulePlaces,
-  agentLevels, agentMay, noSecondPerson, tools, plain, programs, takenWords, takenEndings, address, addresses, stores, site, handbook, noWords, alarmWords, signIn, groups, namespaces, githubApps, approvalCheck, ownChecks, labels, releaseWords, events, lines, asks,
+  agentLevels, agentMay, noSecondPerson, tools, plain, ourThings, programs, takenWords, takenEndings, address, addresses, stores, site, handbook, noWords, alarmWords, signIn, groups, namespaces, githubApps, approvalCheck, ownChecks, labels, releaseWords, events, lines, asks,
   request, release, clusterLabels, recordStates, recordNotes, recordPrefixes, exitCodes, failures, statements
 }
 

@@ -1,28 +1,28 @@
 # Every repository, and the one team that answers for it. Only that team may write in it.
-# An app keeps its one name, payments, and its repository is called app-<type>-<app>. This is the only list that ties the two together.
-# The type is what the app was made as: api, web, worker, job or custom. A new app: app-api-loyalty: merchants
-# `was` is the name before. It stays for good: nobody else gets it, and images from before carry it.
-# A name is given once. When an app ends, its line stays: app-api-refunds: {team: checkout, was: refunds, retired: 2027-03-01}
+# An app keeps its one name, payments, and its repository is called product-<type>-<app>.
+# The type is what the app was made as: api, web, worker, job or custom. A new app: product-api-loyalty: merchants
+# `was` is the name before, for the one run that gives the new name. It goes once GitHub has that.
+# A name is given once. When an app ends, its line stays: product-api-refunds: {team: checkout, retired: 2027-03-01}
 .github: platform
-agents: platform
-app-api-ledger: {team: settlement, was: ledger}
-app-api-payments: {team: checkout, was: payments}
-app-api-payouts: {team: settlement, was: payouts}
-app-api-practice-letters: {team: checkout, was: practice-letters}
-app-api-refunds: {team: checkout, was: refunds}
-app-web-merchant-app: {team: merchants, was: merchant-app}
-clusters: platform
-deployments: platform      # only Pave writes here
-golden-paths: platform
-guardrails: security
 handbook: platform
-images: platform
 org: security
-pave: platform
-porthos: security
-porthos-results: {team: security, visibility: private}
+platform-agents: {team: platform, was: agents}
+platform-clusters: {team: platform, was: clusters}
+platform-deployments: {team: platform, was: deployments}      # only Pave writes here
+platform-golden-paths: {team: platform, was: golden-paths}
+platform-images: {team: platform, was: images}
+platform-pave: {team: platform, was: pave}
+platform-workflows: {team: platform, was: workflows}
+product-api-ledger: {team: settlement, was: app-api-ledger}
+product-api-payments: {team: checkout, was: app-api-payments}
+product-api-payouts: {team: settlement, was: app-api-payouts}
+product-api-practice-letters: {team: checkout, was: app-api-practice-letters}
+product-api-refunds: {team: checkout, was: app-api-refunds}
+product-web-merchant-app: {team: merchants, was: app-web-merchant-app}
+security-guardrails: {team: security, was: guardrails}
+security-porthos: {team: security, was: porthos}
+security-porthos-results: {team: security, was: porthos-results, visibility: private}
 specs: platform
-workflows: platform
 
 # The wikis. A new team gets its own from its file in teams/.
 team-checkout: checkout

@@ -44,11 +44,11 @@ test('Chloe can\'t take a week', () => {
 
 test('every mistake in a list is refused with its line', () => {
   const repositories = FILES['repositories.yaml']!, accounts = FILES['accounts.yaml']!
-  only({ 'repositories.yaml': `${repositories}app-api-refunds: merchants\n` }, 'repositories.yaml:11:', /app-api-refunds stands in line 2 already/)
-  only({ 'repositories.yaml': `${repositories}app-api-ledger: treasury\n` }, 'repositories.yaml:11:', /There is no team treasury/)
-  only({ 'repositories.yaml': `${repositories}app-api-ledger: {team: settlement, visible: public}\n` }, 'repositories.yaml:11:', /visible is no word of this list/)
+  only({ 'repositories.yaml': `${repositories}product-api-refunds: merchants\n` }, 'repositories.yaml:11:', /product-api-refunds stands in line 2 already/)
+  only({ 'repositories.yaml': `${repositories}product-api-ledger: treasury\n` }, 'repositories.yaml:11:', /There is no team treasury/)
+  only({ 'repositories.yaml': `${repositories}product-api-ledger: {team: settlement, visible: public}\n` }, 'repositories.yaml:11:', /visible is no word of this list/)
   only({ 'repositories.yaml': repositories.replace('team-checkout: checkout', 'team-checkout: merchants') }, 'repositories.yaml:6:', /the wiki of checkout/)
-  only({ 'repositories.yaml': repositories.replace('app-api-refunds: checkout', 'app-api-refunds: {team: checkout, visibility: private}') }, 'repositories.yaml:2:', /app-api-refunds can't be private. Only porthos-results is/)
+  only({ 'repositories.yaml': repositories.replace('product-api-refunds: checkout', 'product-api-refunds: {team: checkout, visibility: private}') }, 'repositories.yaml:2:', /product-api-refunds can't be private. Only security-porthos-results is/)
   assert.match(said({ 'accounts.yaml': accounts.replace('owen-price: 14', 'owen-price:') })[0]!, /^accounts.yaml:6: owen-price needs the number/)
   only({ 'accounts.yaml': `${accounts}somebody: 14\n` }, 'accounts.yaml:16:', /same number as owen-price/)
   only({ 'accounts.yaml': accounts.replace('owen-price: 14\n', '') }, 'teams/checkout.yaml:12:', /owen-price has no number in accounts.yaml/)
@@ -56,11 +56,11 @@ test('every mistake in a list is refused with its line', () => {
 
 test('An old name is wanted again', () => {
   const read = (changes: Files) => readOrg(folderWith(changes), TODAY).org, repositories = FILES['repositories.yaml']!
-  const ended = repositories.replace('app-api-refunds: checkout', 'app-api-refunds: {team: checkout, retired: 2026-01-31}')
+  const ended = repositories.replace('product-api-refunds: checkout', 'product-api-refunds: {team: checkout, retired: 2026-01-31}')
   const [again] = comparedWithBefore(read({ 'repositories.yaml': ended }), read({}), repositories)
-  assert.equal(`${again!.line}: ${again!.text}`, '2: app-api-refunds ended on 2026-01-31. A name is given once, so take another one.')
-  const [gone] = comparedWithBefore(read({}), read({ 'repositories.yaml': repositories.replace('app-api-refunds: checkout\n', '') }), '')
-  assert.match(gone!.text, /The line of app-api-refunds is gone. A repository is retired, never forgotten/)
+  assert.equal(`${again!.line}: ${again!.text}`, '2: product-api-refunds ended on 2026-01-31. A name is given once, so take another one.')
+  const [gone] = comparedWithBefore(read({}), read({ 'repositories.yaml': repositories.replace('product-api-refunds: checkout\n', '') }), '')
+  assert.match(gone!.text, /The line of product-api-refunds is gone. A repository is retired, never forgotten/)
   assert.deepEqual(comparedWithBefore(read({}), read({ 'repositories.yaml': ended }), ended), [])
   // The name of a team that has ended is given once too: the line of its wiki remembers it.
   only({ 'repositories.yaml': repositories.replace('team-merchants: merchants', 'team-merchants: {team: merchants, retired: 2026-01-31}') }, 'repositories.yaml:7:', /The name of a team is given once/)
@@ -68,9 +68,9 @@ test('An old name is wanted again', () => {
 
 test('a repository ends on the day itself, and the platform keeps what it stands on', () => {
   const ends = (name: string, day: string) => ({ 'repositories.yaml': FILES['repositories.yaml']!.replace(new RegExp(`^${name}: (.*)$`, 'm'), `${name}: {team: $1, retired: ${day}}`) })
-  only(ends('app-api-refunds', '2027-03-31'), 'repositories.yaml:2:', /app-api-refunds becomes read-only as soon as this line is merged, so retired takes no day after today, 2026-12-25/)
-  assert.deepEqual(said(ends('app-api-refunds', TODAY)), [])
-  for (const name of ['org', 'deployments']) only(ends(name, TODAY), 'repositories.yaml:', new RegExp(`The platform can't do without ${name}, so it can't end`))
+  only(ends('product-api-refunds', '2027-03-31'), 'repositories.yaml:2:', /product-api-refunds becomes read-only as soon as this line is merged, so retired takes no day after today, 2026-12-25/)
+  assert.deepEqual(said(ends('product-api-refunds', TODAY)), [])
+  for (const name of ['org', 'platform-deployments']) only(ends(name, TODAY), 'repositories.yaml:', new RegExp(`The platform can't do without ${name}, so it can't end`))
 })
 
 test('a guest who has gone leaves with the number, or GitHub would invite them again', () => {
@@ -81,17 +81,17 @@ test('a guest who has gone leaves with the number, or GitHub would invite them a
 })
 
 test('the check compares with how it was, and nobody plays a real person', () => {
-  const gone = { 'repositories.yaml': FILES['repositories.yaml']!.replace('app-api-refunds: checkout\n', '') }
+  const gone = { 'repositories.yaml': FILES['repositories.yaml']!.replace('product-api-refunds: checkout\n', '') }
   assert.deepEqual(check(folderWith(gone), undefined, TODAY), [])
-  assert.match(check(folderWith(gone), folderWith(), TODAY).map(one => one.text).join(), /^The line of app-api-refunds is gone/)
+  assert.match(check(folderWith(gone), folderWith(), TODAY).map(one => one.text).join(), /^The line of product-api-refunds is gone/)
   only({ 'teams/checkout.yaml': FILES['teams/checkout.yaml']!.replace('leila-haddad: engineer', 'leila-haddad: {role: engineer, playedBy: priya-nair}') }, 'teams/checkout.yaml:11:', /leila-haddad is a real person, so nobody can play them/)
 })
 
 test('a no leads to a page of the handbook, at the address that opens', () => {
   const list = FILES['repositories.yaml']!, page = (now: string, before = list) => check(folderWith({ 'repositories.yaml': now }), folderWith({ 'repositories.yaml': before }), TODAY).map(one => pageOf(one).replace('https://pavedroads.github.io/handbook/no/', ''))
-  assert.deepEqual(page(list, list.replace('app-api-refunds: checkout', 'app-api-refunds: {team: checkout, retired: 2026-01-31}')), ['name-is-taken/'])
-  assert.deepEqual(page(list.replace('app-api-refunds: checkout', 'app-api-refunds: {team: checkout, teem: x}')), ['not-a-word/'], 'a line with a mistake is not gone')
-  assert.deepEqual(page(`${list}app-service-loyalty: merchants\n`), ['name-does-not-fit/'])
+  assert.deepEqual(page(list, list.replace('product-api-refunds: checkout', 'product-api-refunds: {team: checkout, retired: 2026-01-31}')), ['name-is-taken/'])
+  assert.deepEqual(page(list.replace('product-api-refunds: checkout', 'product-api-refunds: {team: checkout, teem: x}')), ['not-a-word/'], 'a line with a mistake is not gone')
+  assert.deepEqual(page(`${list}product-service-loyalty: merchants\n`), ['name-does-not-fit/'])
 })
 
 test('every file in teams/ is read, or refused', () => {
@@ -108,7 +108,7 @@ test('a team with a new name keeps the old one, and old lines still work', () =>
   const treasury = { 'teams/settlement.yaml': null, 'teams/treasury.yaml': FILES['teams/settlement.yaml']!.replace('name: settlement', 'name: treasury\nwas: settlement') }
   const { org, problems } = readOrg(folderWith(treasury), TODAY)
   assert.deepEqual(problems, [])
-  assert.equal(org.repositories.get('app-api-payouts')!.team, 'treasury')
+  assert.equal(org.repositories.get('product-api-payouts')!.team, 'treasury')
   // Its wiki is the same repository, whatever its line says: the old name, the new one, or nothing.
   const { org: before } = readOrg(folderWith(), TODAY), line = 'team-settlement: settlement\n'
   for (const now of [line, 'team-settlement: treasury\n', 'team-treasury: treasury\n', '']) {

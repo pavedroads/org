@@ -63,7 +63,7 @@ test('Ben pushes to refunds', async () => {
   const { hub } = await settled()
   assert.deepEqual(inTeam(hub, 'checkout-product'), ['ben-whitfield'])
   assert.ok(!inTeam(hub, 'checkout').includes('ben-whitfield'))
-  assert.deepEqual(Object.fromEntries(hub.repos.get('app-api-refunds')!.teams), { checkout: 'push' })
+  assert.deepEqual(Object.fromEntries(hub.repos.get('product-api-refunds')!.teams), { checkout: 'push' })
   assert.deepEqual(Object.fromEntries(hub.repos.get('team-checkout')!.teams), { checkout: 'push', 'checkout-product': 'push' })
   assert.deepEqual(Object.fromEntries(hub.boards.find(board => board.title === 'Checkout')!.shared), { checkout: 'WRITER', 'checkout-product': 'WRITER' })
 })
@@ -258,13 +258,13 @@ test('what a run keeps names nobody who is not in our files', async () => {
   const { hub } = await settled()
   hub.person(99, 'somebody-else', 'member')
   hub.teams.get('checkout')!.people.set(99, 'member')
-  hub.repos.get('app-api-refunds')!.people.set(99, 'admin')
+  hub.repos.get('product-api-refunds')!.people.set(99, 'admin')
   hub.invitations.push({ login: 'one-more' })
   hub.repo('hidden-thing', { private: true })
   // Boards and teams that are none of ours: one of a member, and one with a name that says too much.
   hub.board('Break-in at a customer', { creator: 'leila-haddad', shortDescription: 'who, and what they took' })
   const theirs = hub.team('break-in-team', [99], 'Looks into the break-in. Board 1.')
-  hub.repos.get('app-api-refunds')!.teams.set(theirs.slug, 'push')
+  hub.repos.get('product-api-refunds')!.teams.set(theirs.slug, 'push')
   hub.users.set(13, 'a-new-name-of-leila')
   hub.members.delete(13)
   const { seen } = await run(hub, folderWith(), { write: false }), kept = JSON.stringify(forEverybody(seen, folderWith()))
@@ -281,17 +281,17 @@ test('whoever has to know something reads it in the news: Security, Platform and
   hub.person(77, 'new-one')
   hub.failed.push({ login: 'new-one' })                                                                  // an invitation that ended without a yes
   hub.users.set(13, 'a-new-name')                                                                        // an account with another name
-  hub.repos.get('app-api-payouts')!.license = null
+  hub.repos.get('product-api-payouts')!.license = null
   hub.boards[0]!.columns = ['Inbox', 'Done']                                                             // somebody changed the template
   const { details } = await run(hub, folderWith(files), { before: before.seen })
-  for (const start of ['For Security: The invitation of new-one ended', 'For Security: leila-haddad has another name on GitHub now', 'For Settlement: app-api-payouts has no licence', 'For Security: Not open to everybody', 'For Platform: The template has the columns Inbox, Done']) {
+  for (const start of ['For Security: The invitation of new-one ended', 'For Security: leila-haddad has another name on GitHub now', 'For Settlement: product-api-payouts has no licence', 'For Security: Not open to everybody', 'For Platform: The template has the columns Inbox, Done']) {
     assert.equal(details.filter(line => line.startsWith(start)).length, 1, start)
   }
 })
 
 test('a mistake in a list costs nobody their access', async () => {
   const { hub, before } = await settled()
-  for (const files of [{ 'accounts.yaml': FILES['accounts.yaml']!.replace('owen-price: 14', 'owen-price: fourteen') }, { ...teamFile('checkout', '  leila-haddad: engineer\n', ''), 'guests.yaml': 'nobody-we-know: {reason: audit, until: 2027-01-01}\n' }, { 'repositories.yaml': FILES['repositories.yaml']!.replace('app-api-refunds: checkout', 'app-api-refunds: treasury') }] as Files[]) {
+  for (const files of [{ 'accounts.yaml': FILES['accounts.yaml']!.replace('owen-price: 14', 'owen-price: fourteen') }, { ...teamFile('checkout', '  leila-haddad: engineer\n', ''), 'guests.yaml': 'nobody-we-know: {reason: audit, until: 2027-01-01}\n' }, { 'repositories.yaml': FILES['repositories.yaml']!.replace('product-api-refunds: checkout', 'product-api-refunds: treasury') }] as Files[]) {
     const after = await run(hub, folderWith(files), { before: before.seen })
     assert.equal(after.good, false)
     assert.ok(!hub.done.some(line => line.startsWith('DELETE')), hub.done.join('\n'))

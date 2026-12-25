@@ -13,7 +13,7 @@
 - name: pave-approval
   id: 6385411
   client: Iv23liM3ghwU9vjqGjlj
-  does: sets the check that lets a pull request in, and opens an issue for an alarm or for a no in porthos-results
+  does: sets the check that lets a pull request in, and opens an issue for an alarm or for a no in security-porthos-results
   may: {checks: write, contents: read, pull_requests: read, attestations: read, issues: write}
   sits: everywhere
   key: in the key service, in an account of Security's own
@@ -38,6 +38,6 @@
   client: Iv23liVeXX9GdJ72gkg1
   does: writes findings, and signs ready
   may: {contents: read, issues: write, attestations: write}
-  sits: in porthos and porthos-results
+  sits: in security-porthos and security-porthos-results
   key: none
-  trusts: {repository: porthos, workflow: look.yml, branch: main, starts: [schedule, repository_dispatch]}
+  trusts: {repository: security-porthos, workflow: look.yml, branch: main, starts: [schedule, repository_dispatch]}

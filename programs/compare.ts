@@ -1,5 +1,5 @@
 // Compares the files with what GitHub looks like, and says what has to change. No network in here.
-import { teamCalled, title, type Org } from './files.ts'
+import { olderName, teamCalled, title, type Org } from './files.ts'
 import type { Seen, SeenBoard, SeenRepository, SeenTeam } from './seen.ts'
 
 export type Doing =
@@ -196,6 +196,12 @@ function repositories(wanted: Wanted, notes: Note[]): Change[] {
       notes.push({ to: 'security', stops: true, say: `${was && !wiki ? `Neither ${name} nor ${was} is on GitHub any more` : `${gone} was on GitHub, and is not there any more`}. No program makes an empty one in its place. ${BRING_BACK}` })
       continue
     }
+    // `was` went out of the line before GitHub had the new name.
+    const older = it || wiki ? undefined : olderName(name)
+    if (older && [...seen.repositories, ...seen.others].some(one => one.name === older)) {
+      notes.push({ to: 'security', stops: true, say: `${older} is still called so on GitHub, so the line of ${name} needs was: ${older}. No program makes an empty one in its place: ${NEW_NAME}.` })
+      continue
+    }
     if (!it) say(`Make the ${line.private ? 'private' : 'public'} repository ${name}`, { kind: 'make repository', repository: name, description: about, private: line.private, fields })
     else {
       if (it.archived) { notes.push({ to: 'security', stops: true, say: `${name} is read-only on GitHub, but its line does not say that it ended.` }); continue }
@@ -217,7 +223,7 @@ function repositories(wanted: Wanted, notes: Note[]): Change[] {
     }
     if (!team) continue
 
-    const right: Right = name === 'deployments' ? 'pull' : 'push'
+    const right: Right = name === 'platform-deployments' ? 'pull' : 'push'
     const may = new Map<string, Right>([[team.name, right]])
     if (wiki && (team.members.some(member => member.role === 'product') || seen.teams.some(one => one.slug === forProduct(team.name)))) may.set(forProduct(team.name), 'push')
     for (const [slug, wants] of may) {
