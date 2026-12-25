@@ -8,7 +8,7 @@ Says which repositories the company has, which one team answers for each, and th
 
 ### Requirement: One line names one team
 
-`org/repositories.yaml` SHALL have one line for each repository, `refunds: checkout`: the home of who owns it. The long form may add `visibility` and `retired`. A second line, an unknown team or an unknown word SHALL be refused, with its line. A repository without a line SHALL be reported to Security and opened to no team.
+`org/repositories.yaml` SHALL have one line for each repository, such as `refunds: checkout`. This line decides who owns it. The long form may add `visibility` and `retired`. A second line, an unknown team or an unknown word SHALL be refused, with its line. A repository without a line SHALL be reported to Security and opened to no team.
 
 #### Scenario: A repository made with a click
 - **WHEN** an owner makes a repository by hand
@@ -33,7 +33,7 @@ A new repository SHALL be open to nobody but our Apps until its rules are on (`o
 
 ### Requirement: The line decides who writes, and nobody is Admin
 
-The owning team SHALL get Write, as far as the role of each person goes (`org/people`), and no other team: everybody else proposes from a copy of their own. Only the owners and our two Apps in `org` SHALL have Admin, because whoever has it can change the rules. In `deployments` only Pave writes. A right given by hand is gone after the next check, and Security is told.
+The owning team SHALL get Write, as far as the role of each person goes (`org/people`), and no other team: everybody else proposes from a copy of their own. Only the owners and our two Apps in `org` SHALL have Admin, because whoever has it can change the rules. In `deployments` only Pave writes (`deployments/cells`). A right given by hand is gone after the next check, and Security is told.
 
 #### Scenario: Admin for a day
 - **WHEN** an owner makes Yuki Admin on payments

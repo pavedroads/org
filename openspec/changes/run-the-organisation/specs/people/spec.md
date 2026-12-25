@@ -2,63 +2,62 @@
 
 ## Purpose
 
-How one line in a team's file (`specs/team-file`) lets a person in, moves them or lets them go.
+How one line (`specs/team-file`) lets a person in and out, and who is a guest or on call.
 
 ## ADDED Requirements
 
-### Requirement: One line opens and closes four locks
+### Requirement: One line lets a person in and out
 
-A person SHALL have the access that the team files on `main` give them, and no other: on GitHub within a minute of the merge, in Pave, OpenRiti and the clusters within five (`pave/sign-in`). Every hour the check SHALL take back changes made by hand.
+A person SHALL have the access that their line in `org` gives them, and no other: on GitHub within a minute of the merge, behind our sign-in within five (`pave/sign-in`). Whoever plays an invented person gets that person's access.
 
 #### Scenario: Added by hand
 - **WHEN** an owner puts somebody without a line into a GitHub team
-- **THEN** the next check takes them out, and Security is told
+- **THEN** within the hour they are out, and Security is told
 
 ### Requirement: The role decides what is open
 
-Every role SHALL get Write on the team's board and wiki, and all but `product` on its repositories too. In OpenRiti nobody deploys by hand. On GitHub nobody SHALL be a maintainer: a maintainer can add people.
+Every role SHALL get Write on the team's board and wiki, and all but `product` on its repositories. On GitHub nobody SHALL be a maintainer, who could add people.
 
 #### Scenario: Ben pushes to refunds
 - **WHEN** Ben, with the role `product`, tries it
-- **THEN** GitHub refuses, but takes what they write on Checkout's board and wiki
+- **THEN** GitHub refuses, but takes what they write on the board and wiki
 
-### Requirement: A new account gets one invitation
+### Requirement: A new account comes in by its number
 
-Somebody new SHALL first sign in once with GitHub. That proves the account and its number, and opens nothing. Then their line sends one invitation, for organisation and team together. After 7 days it ends, and the lead is told. Invented people get none, real accounts that play them do.
+GitHub gives old names to new people. So `org/accounts.yaml` SHALL hold each real account's number, and no other SHALL get in. Beside a second account stands whose it is, because we count people (`guardrails/approval`). Somebody new signs in once with GitHub: that proves their number, and opens nothing. After the merge GitHub invites them. After 7 days without an answer, whoever asked is told. A number without a team lets somebody ask for one.
 
 #### Scenario: Owen joins Checkout
-- **WHEN** Daniel has agreed, and the line is merged
-- **THEN** GitHub writes to Owen within a minute
-- **AND** a minute after their yes they can work in refunds
-
-### Requirement: An account is known by its number
-
-GitHub gives old names to new people. So `org/accounts.yaml` SHALL hold the name and number of each real account, and no other number SHALL get in, on GitHub or at our sign-in. A changed number counts as a new account.
-
-#### Scenario: The name changes hands
-- **WHEN** Owen renames their account, and a stranger takes the old name
-- **THEN** the stranger gets nothing, and Owen keeps their access
+- **WHEN** Daniel has agreed, and Owen's line and number are merged
+- **THEN** GitHub writes to Owen within a minute, and a minute after their yes they can work in refunds
 
 ### Requirement: Access ends first
 
-When somebody leaves, moves or is away, their access SHALL end with the merge. Then the request SHALL list their open cards. `away` keeps the place until its date. One person from Security can mark anybody as away. With the last line a person leaves the organisation.
+When somebody leaves, moves or is away, their access SHALL end with the merge. The request then lists their open cards. `away` keeps the place until its date. Whoever leaves us for good loses line, number and membership with one request and one yes.
 
 #### Scenario: Leila moves to Settlement
-- **WHEN** Marta and Sofia have agreed, and it is merged
-- **THEN** a minute later Leila can write in ledger, not in refunds
+- **WHEN** Marta and Sofia have agreed
+- **THEN** a minute after the merge Leila can write in ledger, not in refunds
 
-### Requirement: The check stops when too many would go
+### Requirement: Nobody goes by mistake
 
-The check SHALL take nobody out, and ask, when three people would go, or half of a team and at least two, or a list comes back empty. After one yes from Security it SHALL go on with exactly those names. Half an answer from GitHub takes nobody out, and the first run only adds.
+Below a pull request in `org` SHALL stand line by line what it would change on GitHub. The check SHALL take nobody out, and ask, when three people would go, or half of a team and at least two, or a list comes back empty. After a yes from Security it takes out exactly those. Half an answer takes nobody out.
 
-#### Scenario: A mistake in a file
+#### Scenario: Three at once
 - **WHEN** a merged change takes three people out of Checkout
 - **THEN** all three keep their access, and Security reads who and why
 
-### Requirement: A request shows what it would do
+### Requirement: A guest has a last day
 
-Below a pull request in `org` SHALL stand, line by line, what would change on GitHub. This dry run changes nothing, and a fork gets none.
+`org/guests.yaml` SHALL let in an auditor: account, reason, and a last day at most 30 days away. Two people agree on it, one from Security. A guest joins no team, and only reads (`pave/sign-in`).
 
-#### Scenario: Daniel looks first
-- **WHEN** Daniel opens Sofia's request for Owen
-- **THEN** they read: a proven account from 2019, one invitation, two repositories, one board, one wiki
+#### Scenario: Too long
+- **WHEN** Daniel writes a last day 45 days away
+- **THEN** the check refuses: 30 days at most
+
+### Requirement: One list says who is on call
+
+`org/rota.yaml` SHALL name week by week who is on call, and the second call (`clusters/alarms`). To swap a week, one asks and the other agrees. A new name SHALL need a yes from Security.
+
+#### Scenario: Chloe can't take a week
+- **WHEN** Chloe asks Ravi to swap, and Ravi agrees
+- **THEN** from that Monday alarms call Ravi, not Chloe
