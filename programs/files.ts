@@ -1,6 +1,7 @@
 // Reads the lists and the team files of this repository. Everything that is wrong is named with its file and line.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { appOf, componentTypes, longestName, plain, tools } from './specs/words.js'
 import { CORE_SCHEMA, load, YAMLException } from './yaml/reader.ts'
 
 export const ORGANISATION = 'pavedroads'
@@ -9,19 +10,23 @@ export const ROLES = ['engineer', 'approver', 'product', 'platform', 'security']
 export const DOORS = ['github', 'approval-machine', 'clusters-machine', 'key-services', 'secret-stores', 'sign-in']
 
 /** The platform can't do without these, so none of them ends by a line. Without `org` nobody could even take such a line back. */
-const STAYS = ['.github', 'agents', 'clusters', 'deployments', 'golden-paths', 'guardrails', 'handbook', 'images', 'org', 'pave', 'porthos', 'porthos-results', 'specs', 'workflows']
+const STAYS: readonly string[] = [...tools, ...plain]
 /** Findings that nobody has mended yet. Everything else is public: GitHub takes no rules for a private repository on our plan, and Flux comes without a sign-in. */
 const PRIVATE = 'porthos-results'
+/** The page of the handbook that says why a name stays used. */
+const TAKEN = 'name-is-taken'
 
 export type Role = typeof ROLES[number]
 export type Member = { name: string, role: Role, away?: string, playedBy?: string }
 export type Team = { name: string, was?: string, purpose: string, invented: boolean, members: Member[] }
 export type Account = { name: string, number: number, person: string }
-export type Repository = { name: string, team: string, private: boolean, retired?: string }
+/** `was` is the name from before: of an app out of its line, of a wiki out of the file of its team. */
+export type Repository = { name: string, team: string, was?: string, private: boolean, retired?: string }
 export type Guest = { name: string, reason: string, until: string }
 export type Week = { from: string, first: string, second: string }
 export type Door = { door: string, platform: string, security: string }
-export type Problem = { file: string, line: number, text: string, stops: boolean }
+/** `page` is a page of the handbook below /no/. Without one it is the page for a word that nobody knows. */
+export type Problem = { file: string, line: number, text: string, stops: boolean, page?: string }
 
 export type Org = {
   accounts: Map<string, Account>
@@ -37,6 +42,8 @@ const NAME = /^[a-z0-9][a-z0-9-]*$/
 const REPOSITORY = /^\.?[a-z0-9][a-z0-9-]*$/
 const ACCOUNT = /^[a-z0-9][a-z0-9-]*$/i
 const DAY = /^\d{4}-\d{2}-\d{2}$/
+/** Some of our other programs read repositories.yaml without a reader for YAML. This is the form of a line that all of them can read. */
+const LINE = /^\.?[a-z0-9][a-z0-9-]*: +(?:[a-z0-9-]+|\{ *[a-z]+: +[a-z0-9-]+ *(?:, *[a-z]+: +[a-z0-9-]+ *)*\}) *(?: #.*)?$/
 type Line = Record<string, unknown>
 
 export const isList = (value: unknown): value is Line => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -70,18 +77,20 @@ export function readYaml(file: string, text: string): { value: unknown, problem?
   }
 }
 
+export const textOf = (folder: string, file: string): string => existsSync(join(folder, file)) ? readFileSync(join(folder, file), 'utf8') : ''
+
 export function readOrg(folder: string, today = new Date().toISOString().slice(0, 10)): { org: Org, problems: Problem[] } {
   const problems: Problem[] = []
-  const text = (file: string) => existsSync(join(folder, file)) ? readFileSync(join(folder, file), 'utf8') : ''
+  const text = (file: string) => textOf(folder, file)
   const org: Org = { accounts: new Map(), teams: new Map(), unread: [], repositories: new Map(), guests: new Map(), rota: [], doors: [] }
 
   /** Every line of a plain list, and a way to complain about it. */
-  const eachLine = (file: string, look: (name: string, value: unknown, no: (text: string, stops?: boolean) => void) => void) => {
+  const eachLine = (file: string, look: (name: string, value: unknown, no: (text: string, stops?: boolean, page?: string) => void) => void) => {
     const read = readYaml(file, text(file))
     if (read.problem) return void problems.push(read.problem)
     if (!isList(read.value)) return void problems.push({ file, line: 1, stops: true, text: 'This is a list with one line for each name, and nothing else.' })
     for (const [name, value] of Object.entries(read.value)) {
-      look(name, value, (said, stops = true) => problems.push({ file, line: lineOf(text(file), name), text: said, stops }))
+      look(name, value, (said, stops = true, page) => problems.push({ file, line: lineOf(text(file), name), text: said, stops, ...(page ? { page } : {}) }))
     }
   }
   /** Refuses every word that a line may not hold. */
@@ -123,8 +132,18 @@ export function readOrg(folder: string, today = new Date().toISOString().slice(0
 
   eachLine('repositories.yaml', (name, value, no) => {
     const line: Line = isList(value) ? value : { team: value }
+    const app = appOf(name), wiki = name.startsWith('team-'), taken = (said: string) => no(said, true, TAKEN)
     if (!REPOSITORY.test(name)) return no(`${name} can't be the name of a repository. Small letters, digits and hyphens.`)
-    if (!onlyKnows(line, ['team', 'visibility', 'retired'], no)) return
+    if (!onlyKnows(line, ['team', 'was', 'visibility', 'retired'], no)) return
+    if (!app && !wiki && !STAYS.includes(name)) return no(`${name} can't be the repository of an app, so write app-<type>-<app>, such as app-api-loyalty, with a type out of ${componentTypes.join(', ')} and a free name of at most ${longestName} letters.`, true, 'name-does-not-fit')
+    const twin = app && [...org.repositories.keys()].find(other => appOf(other) === app)
+    if (twin) return taken(`${app} has a line already, ${twin}, and a name is given once, so take this line out, or give a new app another name.`)
+    if (line.was !== undefined) {
+      if (wiki) return no(`A wiki is called like its team, so write was into teams/${name.slice(5)}.yaml and not here.`)
+      if (!app) return no(`Others ask for ${name} by its name, so it keeps it: take was out.`)
+      if (app === name) return taken(`An app keeps its name, and only its repository gets a new one, so write app-<type>-${app}: {team: ${line.team}, was: ${app}}.`)
+      if (line.was !== app) return taken(`was names the same app, so in the line of ${name} it can only be ${app}, and not ${line.was}.`)
+    }
     if (line.visibility !== undefined && !['public', 'private'].includes(line.visibility as string)) return no(`visibility is public or private, not ${line.visibility}.`)
     if (line.visibility === 'private' && name !== PRIVATE) return no(`${name} can't be private. Only ${PRIVATE} is: on our plan GitHub takes no rules for a private repository, and nobody could fetch it without a sign-in.`)
     if (line.retired !== undefined && !isDay(line.retired)) return no(`retired takes the day it ended, such as ${today}.`)
@@ -132,18 +151,20 @@ export function readOrg(folder: string, today = new Date().toISOString().slice(0
     if (line.retired && STAYS.includes(name)) return no(`The platform can't do without ${name}, so it can't end.`)
     const said = String(line.team), team = teamCalled(org, said)
     if (!team && !org.unread.includes(said) && !line.retired) return no(`There is no team ${said}. The teams are ${[...org.teams.keys()].join(', ')}.`)
-    const owner = team?.name ?? said, wiki = name.startsWith('team-')
+    const owner = team?.name ?? said
     if (wiki && ![said, team?.was].includes(name.slice(5))) return no(`${name} is the wiki of ${name.slice(5)}, so it belongs to that team.`)
-    if (wiki && line.retired && team) return no(`${name} is retired, but ${said} still has a file. The name of a team is given once.`)
+    if (wiki && line.retired && team) return taken(`${name} is retired, but ${said} still has a file. The name of a team is given once.`)
     // A team with a new name takes its wiki along. The line may still say the old name: it is the same repository.
-    const called = wiki ? `team-${owner}` : name
-    org.repositories.set(called, { name: called, team: owner, private: line.visibility === 'private', ...(line.retired ? { retired: line.retired as string } : {}) })
+    const called = wiki ? `team-${owner}` : name, was = wiki ? team?.was && `team-${team.was}` : line.was as string | undefined
+    org.repositories.set(called, { name: called, team: owner, ...(was ? { was } : {}), private: line.visibility === 'private', ...(line.retired ? { retired: line.retired as string } : {}) })
   })
   // The wiki comes with the team's file, whether it has a line here or not.
-  for (const team of org.teams.keys()) {
+  for (const { name: team, was } of org.teams.values()) {
     const name = `team-${team}`
-    if (!org.repositories.has(name)) org.repositories.set(name, { name, team, private: false })
+    if (!org.repositories.has(name)) org.repositories.set(name, { name, team, ...(was ? { was: `team-${was}` } : {}), private: false })
   }
+  // One mistake gets one answer: what a line says goes before how it is written.
+  if (!problems.some(one => one.file === 'repositories.yaml')) problems.push(...otherForm(text('repositories.yaml'), org))
 
   eachLine('guests.yaml', (name, value, no) => {
     const line: Line = isList(value) ? value : {}
@@ -237,20 +258,58 @@ export const title = (name: string): string => name.charAt(0).toUpperCase() + na
 /** A team by its name of today or by the one before it. */
 export const teamCalled = (org: Org, name: string): Team | undefined => org.teams.get(name) ?? [...org.teams.values()].find(team => team.was === name)
 
-/** The names under which our repositories can stand on GitHub: a wiki still has the old name until people.yml has given it the new one. */
-export const namesOnGitHub = (org: Org): Set<string> => new Set([...org.repositories.keys(), ...[...org.teams.values()].flatMap(team => team.was ? [`team-${team.was}`] : [])])
+/** A repository by its name of today or by the one before it. */
+export const repositoryCalled = (org: Org, name: string): Repository | undefined => org.repositories.get(name) ?? [...org.repositories.values()].find(one => one.was === name)
 
-/** What must not happen to a list: a line that goes away, or a name that is given a second time. */
+/** The names under which our repositories can stand on GitHub: one with a new name has the old one until people.yml was there. */
+export const namesOnGitHub = (org: Org): Set<string> => new Set([...org.repositories.values()].flatMap(({ name, was }) => was ? [name, was] : [name]))
+
+/** A line of repositories.yaml, to be copied. The name from before of a wiki stands in the file of its team. */
+function written({ name, team, was, private: hidden, retired }: Repository): string {
+  const more = [...(was && !name.startsWith('team-') ? [`was: ${was}`] : []), ...(hidden ? ['visibility: private'] : []), ...(retired ? [`retired: ${retired}`] : [])]
+  return `${name}: ${more.length ? `{${[`team: ${team}`, ...more].join(', ')}}` : team}`
+}
+
+/** The first line of repositories.yaml that is right for YAML, and that not all of our programs can read. */
+function otherForm(text: string, org: Org): Problem[] {
+  const no = (line: number, said: string): Problem[] => [{ file: 'repositories.yaml', line, stops: true, text: said }]
+  if (/[\r\ufeff]/.test(text)) return no(1, 'This file holds signs that nobody sees, such as the line ends of Windows, and our other programs stop at them, so save it as plain text.')
+  const lines = text.split('\n'), at = lines.findIndex(line => !/^\s*(#.*)?$/.test(line) && !LINE.test(line))
+  if (at < 0) return []
+  const right = repositoryCalled(org, /[\w.-]+/.exec(lines[at]!)?.[0] ?? '')
+  return no(at + 1, `Our other programs read this list line by line, so write each name on one line and without quotes, like this: ${right ? written(right) : 'app-api-loyalty: merchants'}.`)
+}
+
+/** The names in repositories.yaml, also those with a mistake in their line. Nothing when nobody can read the file: then readOrg has said so. */
+export function namesIn(text: string): string[] | undefined {
+  const { value, problem } = readYaml('repositories.yaml', text)
+  return problem ? undefined : Object.keys(isList(value) ? value : {})
+}
+
+/** What must not happen to a list: a line that goes away, a name that is given a second time, or a repository that forgets what it was called. */
 export function comparedWithBefore(before: Org, now: Org, text: string): Problem[] {
   const file = 'repositories.yaml', problems: Problem[] = []
-  for (const old of before.repositories.values()) {
-    const team = old.name.startsWith('team-') ? teamCalled(now, old.name.slice(5)) : undefined
-    const line = now.repositories.get(team ? `team-${team.name}` : old.name)
-    if (!line && !(old.name.startsWith('team-') && now.unread.includes(old.team))) {
-      problems.push({ file, line: 1, stops: true, text: `The line of ${old.name} is gone. A repository is retired, never forgotten: ${old.name}: {team: ${old.team}, retired: the day}.` })
+  const no = (name: string, said: string) => void problems.push({ file, line: lineOf(text, name), stops: true, text: said, page: TAKEN })
+  const names = namesIn(text)
+  if (names) for (const old of before.repositories.values()) {
+    const wiki = old.name.startsWith('team-'), line = repositoryCalled(now, old.name), app = appOf(old.name)
+    const other = app && [...now.repositories.values()].find(one => appOf(one.name) === app)
+    if (!line && other) {
+      if (old.name === app) no(other.name, `${app} gets a new name here, so say what it was: ${written({ ...other, was: app })}.`)
+      else no(other.name, `A repository called app-<type>-<app> keeps its name for good, so write ${old.name} again, and not ${other.name}.`)
+    } else if (!line && !(wiki && now.unread.includes(old.team)) && !names.some(name => name === old.name || (app && appOf(name) === app))) {
+      // One with a mistake in it stands there, and readOrg has said what is wrong with it.
+      no(old.name, `The line of ${old.name} is gone. A repository is retired, never forgotten: ${old.name}: {team: ${old.team}, retired: the day}.`)
     } else if (line && old.retired && line.retired !== old.retired) {
-      problems.push({ file, line: lineOf(text, old.name), stops: true, text: `${old.name} ended on ${old.retired}. A name is given once, so take another one.` })
+      no(line.name, `${old.name} ended on ${old.retired}. A name is given once, so take another one.`)
+    } else if (line && !wiki && old.retired && line.name !== old.name) {
+      no(line.name, `${old.name} ended on ${old.retired} and is read-only on GitHub, so it keeps its name: ${written(old)}.`)
+    } else if (line && !wiki && old.was && line.was !== old.was) {
+      no(line.name, `Old links and images still say ${old.was}, so was stays for good: ${written({ ...line, was: old.was })}.`)
     }
+  }
+  for (const line of now.repositories.values()) {
+    if (line.was && !line.name.startsWith('team-') && !repositoryCalled(before, line.was)) no(line.name, `There never was a repository ${line.was} here, so write ${written({ ...line, was: undefined })}.`)
   }
   const inTeam = new Set([...now.teams.values()].flatMap(team => team.members.map(member => member.playedBy ?? member.name)))
   for (const { name } of before.guests.values()) if (!now.guests.has(name) && now.accounts.has(name) && !inTeam.has(name)) {

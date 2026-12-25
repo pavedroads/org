@@ -8,7 +8,7 @@ Who may do what decides everything else. On GitHub people, boards, rights and se
 
 - One line in a team's file lets a person in and out, on GitHub and at our sign-in. Two short lists name guests, and who is on call.
 - Every team gets a board and a wiki, and nobody can lose them.
-- One list names every repository and the team that answers for it.
+- One list names every repository, the team that answers for it, and what it was called before. The repository of an app says its type and its name.
 - GitHub's settings stand in one folder. A click is put back within the hour, or somebody hears of it.
 - One file keeps packages, bases and pipelines current.
 - The few accounts that can do anything stand on a list, with two people each.
@@ -22,7 +22,7 @@ Who may do what decides everything else. On GitHub people, boards, rights and se
 - `people`: one line for all access, one invitation, a stop before too many go, guests, the rota
 - `boards`: one board for each team, kept right, closed and never deleted, copied every night
 - `wikis`: pages for each team, a card that Pave writes, Platform's org handbook, the calendar
-- `repositories`: one owner for each, rights, rules first, names given once
+- `repositories`: one owner for each, rights, rules first, names given once, a new name by one line
 - `github-settings`: settings as files, compared every hour, buttons, rules, Apps, GitHub's own log
 - `dependency-updates`: one file for Dependabot, the week of waiting, who lets an update in
 - `strong-accounts`: the emergency accounts, two people each, compared every hour

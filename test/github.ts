@@ -23,6 +23,8 @@ export class StandIn {
   /** Things that go wrong, each once: the first path that fits gets this answer. */
   trouble: { method?: string, path: RegExp, answer: Answer | 'cut off' | 'no line' }[] = []
   pageSize = 100
+  /** Names from before, and the repository that each leads to. GitHub's own page says so: until somebody makes a new one with that name. */
+  #ledOn = new Map<string, Repo>()
   #next = 1000
 
   constructor() {
@@ -53,6 +55,7 @@ export class StandIn {
       license: { spdx_id: 'MIT' }, squash_merge_commit_title: 'COMMIT_OR_PR_TITLE', squash_merge_commit_message: 'COMMIT_MESSAGES',
       teams: new Map(), people: new Map(), rulesets: [], commits: ['Initial commit'], files: new Map(), issues: [], ...more
     } as unknown as Repo
+    this.#ledOn.delete(name)
     this.repos.set(name, repo)
     return repo
   }
@@ -133,7 +136,10 @@ export class StandIn {
       repo.commits = auto_init ? ['Initial commit'] : []
       return ok({ name: repo.name }, 201)
     }
-    if ((hit = /^\/repos\/pavedroads\/([^/]+)(\/.*)?$/.exec(path))) return this.repos.has(hit[1]!) ? this.repository(method, this.repos.get(hit[1]!)!, hit[2] ?? '', query, body) : none
+    if ((hit = /^\/repos\/pavedroads\/([^/]+)(\/.*)?$/.exec(path))) {
+      const repo = this.repos.get(hit[1]!) ?? this.#ledOn.get(hit[1]!)
+      return repo ? this.repository(method, repo, hit[2] ?? '', query, body) : none
+    }
     return none
   }
 
@@ -178,8 +184,9 @@ export class StandIn {
     if (!rest && method === 'PATCH') {
       if (repo.archived && body.archived !== false) return { status: 403, body: { message: 'Repository was archived so is read-only.' } }
       const old = repo.name
+      if (body.name && body.name !== old && this.repos.has(body.name)) return { status: 422, body: { message: 'Validation Failed', errors: ['name already exists on this account'] } }
       Object.assign(repo, body)
-      if (repo.name !== old) this.repos.delete(old), this.repos.set(repo.name, repo)
+      if (repo.name !== old) this.repos.delete(old), this.repos.set(repo.name, repo), this.#ledOn.set(old, repo)
       return { status: 200, body: { name: repo.name } }
     }
     if (rest === '/teams') return { status: 200, body: [...repo.teams].map(([slug, permission]) => ({ slug, permission })) }
@@ -226,7 +233,7 @@ export class StandIn {
         ...board, readme: null, views: { nodes: [{ name: 'Board', layout: 'BOARD_LAYOUT', filter: null }] },
         fields: { nodes: [{ name: 'Title', dataType: 'TITLE' }, { name: 'Status', dataType: 'SINGLE_SELECT', options: board.columns.map(column => ({ name: column, color: 'GRAY', description: '' })) }] },
         items: { pageInfo: { hasNextPage: from + 2 < board.cards.length, endCursor: String(from + 2) }, nodes: cards.map((id, n) => ({
-          type: 'ISSUE', isArchived: false, content: { id, number: n + 1, title: `Card ${id}`, repository: { name: 'refunds' } },
+          type: 'ISSUE', isArchived: false, content: { id, number: n + 1, title: `Card ${id}`, repository: { name: 'app-api-refunds' } },
           fieldValues: { nodes: [{}, { value: board.columns[n], field: { name: 'Status' } }, { figure: 3, field: { name: 'Size' } }] }
         })) }
       } })

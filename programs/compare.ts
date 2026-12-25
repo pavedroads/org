@@ -63,7 +63,8 @@ export function compare(said: Wanted): Compared {
   const changes: Change[] = [], notes: Note[] = []
   const renamed = newNames(org, said.seen)
   const wanted: Wanted = { ...said, seen: withNewNames(said.seen, renamed) }, { seen } = wanted
-  for (const [old, name] of renamed) changes.push({ say: `The team ${old} is called ${name} from now on`, about: name.replace(/-product$/, ''), do: { kind: 'change team', team: old, fields: { name } } })
+  for (const [old, name] of renamed.teams) changes.push({ say: `The team ${old} is called ${name} from now on`, about: name.replace(/-product$/, ''), do: { kind: 'change team', team: old, fields: { name } } })
+  for (const [old, name] of renamed.repositories) changes.push({ say: `${old} is called ${name} from now on`, about: name, do: { kind: 'change repository', repository: old, fields: { name } } })
   const seenTeam = new Map(seen.teams.map(team => [team.slug, team]))
   const seenBoard = new Map(seen.boards.map(board => [board.number, board]))
   const nameOf = new Map([...org.accounts.values()].map(account => [account.number, account.name]))
@@ -124,29 +125,35 @@ export function compare(said: Wanted): Compared {
     if (board) changes.push({ say: `Put issue ${issue.number} of ${issue.repository} into the Inbox of ${team!.name}`, about: `${issue.repository}#${issue.number}`, do: { kind: 'add card', board, issue: issue.node } })
   }
   changes.push(...those.filter(change => waiting.has(change.about)))
-  const turn = (change: Change) => change.do.kind === 'change team' && change.do.fields.name ? 0 : ENDS.includes(change.do.kind) ? 1 : 2
+  const turn = ({ do: it }: Change) => (it.kind === 'change team' || it.kind === 'change repository') && it.fields.name ? 0 : ENDS.includes(it.kind) ? 1 : 2
   return stop(changes.sort((a, b) => turn(a) - turn(b)), notes, wanted, seenTeam)
 }
 /** Access ends first, and only then somebody gets in. */
 const ENDS = ['put person out of team', 'put person out of repository', 'put person out', 'put team out']
 
-/** Teams that got a new name: the old one on GitHub, and the one in our files. */
-function newNames(org: Org, seen: Seen): Map<string, string> {
-  const there = new Set(seen.teams.map(team => team.slug)), names = new Map<string, string>()
+type NewNames = { teams: Map<string, string>, repositories: Map<string, string> }
+
+/** What gets a new name in this run: the old one on GitHub, and the one in our files. */
+function newNames(org: Org, seen: Seen): NewNames {
+  const names: NewNames = { teams: new Map(), repositories: new Map() }
+  const slugs = new Set(seen.teams.map(team => team.slug)), places = new Map(seen.repositories.map(one => [one.name, one])), known = new Set([...seen.known ?? [], ...places.keys()])
   for (const { name, was } of org.teams.values()) {
     if (!was) continue
-    for (const [old, now] of [[was, name], [forProduct(was), forProduct(name)]] as const) if (there.has(old) && !there.has(now)) names.set(old, now)
+    for (const [old, now] of [[was, name], [forProduct(was), forProduct(name)]] as const) if (slugs.has(old) && !slugs.has(now)) names.teams.set(old, now)
   }
+  // GitHub gives no new name to one that is read-only. And once a run has seen the new name, whatever has the old one is not ours.
+  for (const { name, was } of org.repositories.values()) if (was && places.get(was)?.archived === false && !known.has(name)) names.repositories.set(was, name)
   return names
 }
 
-function withNewNames(seen: Seen, renamed: Map<string, string>): Seen {
-  if (!renamed.size) return seen
-  const name = (slug: string) => renamed.get(slug) ?? slug
+/** What GitHub looks like once the new names are there. Everything else is compared with that. */
+function withNewNames(seen: Seen, { teams, repositories }: NewNames): Seen {
+  const team = (slug: string) => teams.get(slug) ?? slug, place = (name: string) => repositories.get(name) ?? name
   return {
     ...seen,
-    teams: seen.teams.map(team => ({ ...team, slug: name(team.slug) })),
-    repositories: seen.repositories.map(repository => ({ ...repository, teams: Object.fromEntries(Object.entries(repository.teams).map(([slug, right]) => [name(slug), right])) }))
+    teams: seen.teams.map(one => ({ ...one, slug: team(one.slug) })),
+    repositories: seen.repositories.map(one => ({ ...one, name: place(one.name), teams: Object.fromEntries(Object.entries(one.teams).map(([slug, right]) => [team(slug), right])) })),
+    issues: seen.issues.map(one => ({ ...one, repository: place(one.repository) }))
   }
 }
 
@@ -160,26 +167,33 @@ function putBoardRight(board: SeenBoard, want: { title: string, closed: boolean,
 }
 
 const BRING_BACK = 'An owner brings it back: docs/a-board-or-a-repository-is-gone.md.'
+const NEW_NAME = 'docs/a-repository-gets-a-new-name.md'
 
 function repositories(wanted: Wanted, notes: Note[]): Change[] {
   const { org, seen, fields } = wanted, changes: Change[] = []
   const now = new Map(seen.repositories.map(repository => [repository.name, repository]))
-  const isGone = (name: string) => !now.has(name) && !!seen.known?.includes(name)
   for (const line of org.repositories.values()) {
-    const { name } = line, team = teamCalled(org, line.team), wiki = name.startsWith('team-')
+    const { name, was } = line, team = teamCalled(org, line.team), wiki = name.startsWith('team-')
     const it: SeenRepository | undefined = now.get(name)
     const say = (text: string, doing: Doing, takes?: true): void => void changes.push({ say: text, about: name, ...(takes ? { takes } : {}), do: doing })
+    const old = was ? now.get(was) : undefined
+    if (old) {
+      const why = it ? `${was} and ${name} are both on GitHub, and only one of them is ours`
+        : old.archived ? `${was} is read-only on GitHub, so it can't be called ${name}`
+        : `${name} is gone from GitHub, and ${was} is there again and may be another one`
+      notes.push({ to: 'security', stops: true, say: `${why}. Nothing changes until somebody has looked: ${NEW_NAME}.` })
+      continue
+    }
+    const gone = it ? undefined : [name, was].find(one => one && seen.known?.includes(one))
     if (line.retired) {
-      if (isGone(name)) notes.push({ to: 'security', stops: true, say: `${name} has ended, and should still be there to read. Somebody deleted it. ${BRING_BACK}` })
+      if (gone) notes.push({ to: 'security', stops: true, say: `${gone} has ended, and should still be there to read. Somebody deleted it. ${BRING_BACK}` })
       if (it && !it.archived) say(`${name} ended on ${line.retired}. Nobody can change it any more, everybody can read it`, { kind: 'change repository', repository: name, fields: { archived: true } }, true)
       continue
     }
     const about = wiki && team ? `${title(team.name)}: ${team.purpose}. How we work, what we decided, and how to ask us` : it?.purpose ?? ''
-    const old = wiki && team?.was && !it ? `team-${team.was}` : ''
-    if (now.has(old)) { say(`${old} is called ${name} from now on`, { kind: 'change repository', repository: old, fields: { name, description: about } }); continue }
-    if (isGone(name) || isGone(old)) {
+    if (gone || (was && !wiki && !it)) {
       // An empty one in its place would hide the loss, and old links would lead into it.
-      notes.push({ to: 'security', stops: true, say: `${isGone(name) ? name : old} was on GitHub, and is not there any more. No program makes an empty one in its place. ${BRING_BACK}` })
+      notes.push({ to: 'security', stops: true, say: `${was && !wiki ? `Neither ${name} nor ${was} is on GitHub any more` : `${gone} was on GitHub, and is not there any more`}. No program makes an empty one in its place. ${BRING_BACK}` })
       continue
     }
     if (!it) say(`Make the ${line.private ? 'private' : 'public'} repository ${name}`, { kind: 'make repository', repository: name, description: about, private: line.private, fields })

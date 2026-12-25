@@ -11,7 +11,6 @@ import { readSettings } from './settings-files.ts'
 
 /** Pages of the handbook, for whoever does not know what to do. Nobody owns pavedroads.dev yet, so this is the address that opens: the same as in settings/organization.yaml. */
 const handbook = 'https://pavedroads.github.io/handbook'
-const PAGES: Record<string, string> = { 'repositories.yaml': 'name-is-taken', default: 'not-a-word' }
 
 export function check(folder: string, before?: string, today = new Date().toISOString().slice(0, 10)): Problem[] {
   const { org, problems } = readAll(folder, today)
@@ -20,7 +19,7 @@ export function check(folder: string, before?: string, today = new Date().toISOS
   return problems
 }
 
-export const pageOf = (problem: Problem): string => `${handbook}/no/${problem.text.includes('A name') || problem.text.includes('given once') ? PAGES['repositories.yaml'] : PAGES.default}/`
+export const pageOf = ({ page = 'not-a-word' }: Problem): string => `${handbook}/no/${page}/`
 
 if (import.meta.main) {
   const { values } = parseArgs({ options: { before: { type: 'string' }, folder: { type: 'string', default: '.' } } })

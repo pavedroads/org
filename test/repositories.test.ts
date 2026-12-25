@@ -23,18 +23,18 @@ test('A repository made with a click', async () => {
 })
 
 test('Leila starts refunds', async () => {
-  const { hub, before } = await settled({ 'repositories.yaml': repositories.replace('refunds: checkout\n', '') })
-  hub.repos.delete('refunds')
+  const { hub, before } = await settled({ 'repositories.yaml': repositories.replace('app-api-refunds: checkout\n', '') })
+  hub.repos.delete('app-api-refunds')
   // Pave puts the first files in a moment after the repository is there.
   let asked = 0
-  const wait = async () => { if (++asked === 3) { const repo = hub.repos.get('refunds')!; repo.commits.push('First files'); repo.files.set('app.yaml', 'name: refunds\npurpose: Gives customers their money back   # in one day\n') } }
+  const wait = async () => { if (++asked === 3) { const repo = hub.repos.get('app-api-refunds')!; repo.commits.push('First files'); repo.files.set('app.yaml', 'name: refunds\npurpose: Gives customers their money back   # in one day\n') } }
   const after = await run(hub, folderWith(), { before: before.seen, wait })
   assert.ok(after.good, after.said.join('\n'))
-  assert.deepEqual(hub.done.filter(line => line.includes('refunds')), [
-    'PATCH /repos/pavedroads/refunds', 'PATCH /repos/pavedroads/refunds', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/actions/policies', 'PUT /orgs/pavedroads/teams/checkout/repos/pavedroads/refunds'
+  assert.deepEqual(hub.done.filter(line => line.includes('app-api-refunds')), [
+    'PATCH /repos/pavedroads/app-api-refunds', 'PATCH /repos/pavedroads/app-api-refunds', 'POST /repos/pavedroads/app-api-refunds/rulesets', 'POST /repos/pavedroads/app-api-refunds/rulesets', 'POST /repos/pavedroads/app-api-refunds/rulesets', 'POST /repos/pavedroads/app-api-refunds/actions/policies', 'PUT /orgs/pavedroads/teams/checkout/repos/pavedroads/app-api-refunds'
   ], 'the team comes last')
   assert.equal(hub.done[0], 'POST /orgs/pavedroads/repos')
-  const repo = hub.repos.get('refunds')!
+  const repo = hub.repos.get('app-api-refunds')!
   assert.deepEqual([repo.private, repo.allow_squash_merge, repo.allow_merge_commit, repo.allow_rebase_merge, repo.has_wiki, repo.description], [false, true, false, false, false, 'Gives customers their money back'])
   assert.deepEqual(repo.rulesets.map(rule => rule.name).sort(), ['main', 'tags', 'versions'])
   assert.deepEqual(repo.policies.map((one: { name: string }) => one.name), ['starts'])
@@ -46,7 +46,7 @@ test('a new line gets every guard by itself, also with our own where.yaml', () =
   assert.deepEqual(problems, [])
   assert.deepEqual(rulesFor(fresh, rules).map(rule => rule.name), ['main', 'tags', 'versions'])
   assert.match(JSON.stringify(rulesFor(fresh, rules)[0]), /"context":"approval"/)
-  assert.ok(stands(rules, 'starts', fresh.name))
+  assert.ok(stands(rules, 'starts', fresh))
   // Where `main` is missing stands there by name, and an app never does.
   const without = [...org.repositories.values()].filter(one => !one.private && !one.retired && !one.name.startsWith('team-') && !rulesFor(one, rules).some(rule => rule.name === 'main'))
   assert.deepEqual(without.map(one => one.name).filter(name => name !== 'deployments'), [])
@@ -54,47 +54,47 @@ test('a new line gets every guard by itself, also with our own where.yaml', () =
 
 test('a rule for a repository that nobody knows is refused, whatever the form', () => {
   const said = (line: string) => { const folder = folderWith(), file = join(folder, 'settings/rules/where.yaml'); writeFileSync(file, `wiki: everywhere\ntags: everywhere\nmain: ${line}\napproval: nowhere\nversions: nowhere\nstarts: everywhere\n`); return readAll(folder, TODAY).problems.map(one => `${one.line}: ${one.text}`) }
-  for (const line of ['[refunds]', '{everywhereBut: [refunds]}', 'nowhere']) assert.deepEqual(said(line), [])
-  for (const line of ['[refund]', '{everywhereBut: [refund]}', '{everywhereBut: everywhere}', '{but: [refunds]}', 'all', '']) assert.match(said(line).join(), /^3: main: write everywhere, nowhere, a list, or \{everywhereBut/, line)
+  for (const line of ['[app-api-refunds]', '{everywhereBut: [app-api-refunds]}', 'nowhere']) assert.deepEqual(said(line), [])
+  for (const line of ['[refund]', '{everywhereBut: [refund]}', '{everywhereBut: everywhere}', '{but: [app-api-refunds]}', 'all', '']) assert.match(said(line).join(), /^3: main: write everywhere, nowhere, a list, or \{everywhereBut/, line)
 })
 
 test('no team gets in before the files and the rules are there', async () => {
-  const files = { 'repositories.yaml': `${repositories}ledger: settlement\n` }
+  const files = { 'repositories.yaml': `${repositories}app-api-ledger: settlement\n` }
   const { hub, before } = await settled()
   const waits = await run(hub, folderWith(files), { before: before.seen })
   assert.equal(waits.good, false)
-  assert.ok(waits.said.some(line => line.includes('ledger waits for its first files')))
-  assert.deepEqual([hub.repos.get('ledger')!.teams.size, hub.repos.get('ledger')!.rulesets.length], [0, 0])
+  assert.ok(waits.said.some(line => line.includes('app-api-ledger waits for its first files')))
+  assert.deepEqual([hub.repos.get('app-api-ledger')!.teams.size, hub.repos.get('app-api-ledger')!.rulesets.length], [0, 0])
   // The files are there, but GitHub refuses a rule: the team stays out.
-  hub.repos.get('ledger')!.commits.push('First files')
-  hub.trouble.push({ method: 'POST', path: /ledger\/rulesets/, answer: { status: 422, body: { message: 'Validation Failed' } } })
+  hub.repos.get('app-api-ledger')!.commits.push('First files')
+  hub.trouble.push({ method: 'POST', path: /app-api-ledger\/rulesets/, answer: { status: 422, body: { message: 'Validation Failed' } } })
   await run(hub, folderWith(files), { before: waits.seen })
-  assert.equal(hub.repos.get('ledger')!.teams.size, 0)
+  assert.equal(hub.repos.get('app-api-ledger')!.teams.size, 0)
   // The same with the list of what may start a workflow.
-  hub.trouble.push({ method: 'POST', path: /ledger\/actions\/policies/, answer: { status: 422, body: { message: 'Validation Failed' } } })
+  hub.trouble.push({ method: 'POST', path: /app-api-ledger\/actions\/policies/, answer: { status: 422, body: { message: 'Validation Failed' } } })
   await run(hub, folderWith(files), { before: waits.seen })
-  assert.deepEqual([hub.repos.get('ledger')!.teams.size, hub.repos.get('ledger')!.rulesets.length], [0, 3])
+  assert.deepEqual([hub.repos.get('app-api-ledger')!.teams.size, hub.repos.get('app-api-ledger')!.rulesets.length], [0, 3])
   // The next check goes on from there.
   const done = await run(hub, folderWith(files), { before: waits.seen })
   assert.ok(done.good, done.said.join('\n'))
-  assert.deepEqual(Object.fromEntries(hub.repos.get('ledger')!.teams), { settlement: 'push' })
+  assert.deepEqual(Object.fromEntries(hub.repos.get('app-api-ledger')!.teams), { settlement: 'push' })
 })
 
 test('Admin for a day', async () => {
   const { hub, before } = await settled()
-  hub.repos.get('refunds')!.people.set(12, 'admin')
-  hub.repos.get('refunds')!.teams.set('checkout', 'admin').set('merchants', 'push')
+  hub.repos.get('app-api-refunds')!.people.set(12, 'admin')
+  hub.repos.get('app-api-refunds')!.teams.set('checkout', 'admin').set('merchants', 'push')
   const after = await run(hub, folderWith(), { before: before.seen })
-  assert.equal(hub.repos.get('refunds')!.people.size, 0)
-  assert.deepEqual(Object.fromEntries(hub.repos.get('refunds')!.teams), { checkout: 'push' })
-  assert.ok(after.details.includes('yuki-tanaka had a right of their own in refunds.'), 'Security knows about it')
+  assert.equal(hub.repos.get('app-api-refunds')!.people.size, 0)
+  assert.deepEqual(Object.fromEntries(hub.repos.get('app-api-refunds')!.teams), { checkout: 'push' })
+  assert.ok(after.details.includes('yuki-tanaka had a right of their own in app-api-refunds.'), 'Security knows about it')
 })
 
 test('a repository without a licence is told to its team', async () => {
   const { hub, before } = await settled()
-  hub.repos.get('refunds')!.license = null
+  hub.repos.get('app-api-refunds')!.license = null
   const after = await run(hub, folderWith(), { before: before.seen })
-  assert.deepEqual(after.said.filter(line => line.includes('licence')).map(line => line.slice(0, 41)), ['To know (checkout): refunds has no licence'.slice(0, 41)])
+  assert.deepEqual(after.said.filter(line => line.includes('licence')).map(line => line.slice(0, 41)), ['To know (checkout): app-api-refunds has no licence'.slice(0, 41)])
   // A picture from before we looked at licences says nothing about them.
   const older = { ...after.seen, repositories: after.seen.repositories.map(({ licence: _, ...rest }) => rest) } as unknown as typeof after.seen
   assert.ok(!(await run(hub, folderWith(), { write: false, seen: older })).said.join().includes('licence'))
@@ -102,83 +102,83 @@ test('a repository without a licence is told to its team', async () => {
 
 test('payouts changes team', async () => {
   const { hub, before } = await settled()
-  const ours = hub.issue('payouts', 'marta-nowak')
+  const ours = hub.issue('app-api-payouts', 'marta-nowak')
   hub.person(99, 'a-stranger')
-  hub.issue('payouts', 'a-stranger')
-  hub.issue('payouts', 'pavedroads-pave-approval[bot]', { labels: ['alarm'] })
-  const after = await run(hub, folderWith({ 'repositories.yaml': repositories.replace('payouts: settlement', 'payouts: checkout') }), { before: before.seen })
+  hub.issue('app-api-payouts', 'a-stranger')
+  hub.issue('app-api-payouts', 'pavedroads-pave-approval[bot]', { labels: ['alarm'] })
+  const after = await run(hub, folderWith({ 'repositories.yaml': repositories.replace('app-api-payouts: settlement', 'app-api-payouts: checkout') }), { before: before.seen })
   assert.ok(after.good)
-  assert.deepEqual(Object.fromEntries(hub.repos.get('payouts')!.teams), { checkout: 'push' })
+  assert.deepEqual(Object.fromEntries(hub.repos.get('app-api-payouts')!.teams), { checkout: 'push' })
   assert.deepEqual(hub.boards.find(board => board.title === 'Checkout')!.cards, [ours.node_id], 'its open issues go along, an alarm and a stranger\'s do not')
 })
 
 test('refunds ends', async () => {
   const { hub, before } = await settled()
-  const files = { 'repositories.yaml': repositories.replace('refunds: checkout', 'refunds: {team: checkout, retired: 2026-12-25}') }
+  const files = { 'repositories.yaml': repositories.replace('app-api-refunds: checkout', 'app-api-refunds: {team: checkout, retired: 2026-12-25}') }
   const after = await run(hub, folderWith(files), { before: before.seen })
-  assert.equal(hub.repos.get('refunds')!.archived, true)
+  assert.equal(hub.repos.get('app-api-refunds')!.archived, true)
   assert.ok(after.good, after.said.join('\n'))
   hub.changes.length = 0
   await run(hub, folderWith(files), { before: after.seen })
   assert.deepEqual(hub.done, [])
-  assert.ok(hub.repos.has('refunds'), 'nothing is ever deleted')
+  assert.ok(hub.repos.has('app-api-refunds'), 'nothing is ever deleted')
 })
 
 test('An owner deletes a repository: no empty one takes its place, and Security hears of it until it is back', async () => {
-  const { hub, before } = await settled(), wiki = hub.repos.get('team-checkout')!, app = hub.repos.get('refunds')!
+  const { hub, before } = await settled(), wiki = hub.repos.get('team-checkout')!, app = hub.repos.get('app-api-refunds')!
   hub.repos.delete('team-checkout')
-  hub.repos.delete('refunds')
+  hub.repos.delete('app-api-refunds')
   let last = before
   for (const turn of ['first', 'second']) {
     last = await run(hub, folderWith(), { before: last.seen })
     assert.equal(last.good, false, turn)
-    for (const name of ['team-checkout', 'refunds']) assert.ok(last.details.some(line => line.startsWith(`For Security: ${name} was on GitHub, and is not there any more.`)), `${turn}: ${name}`)
-    assert.ok(!hub.repos.has('refunds') && !hub.repos.has('team-checkout'), `${turn}: an empty one would hide the loss`)
+    for (const name of ['team-checkout', 'app-api-refunds']) assert.ok(last.details.some(line => line.startsWith(`For Security: ${name} was on GitHub, and is not there any more.`)), `${turn}: ${name}`)
+    assert.ok(!hub.repos.has('app-api-refunds') && !hub.repos.has('team-checkout'), `${turn}: an empty one would hide the loss`)
   }
   // An owner brings both back, without the right of the team. The next run gives it again.
   wiki.teams.clear()
-  hub.repos.set('team-checkout', wiki).set('refunds', app)
+  hub.repos.set('team-checkout', wiki).set('app-api-refunds', app)
   const back = await run(hub, folderWith(), { before: last.seen })
   assert.ok(back.good, back.said.join('\n'))
   assert.deepEqual(Object.fromEntries(wiki.teams), { checkout: 'push', 'checkout-product': 'push' })
 })
 
 test('An owner gives a repository another name with a click: nothing takes over the old address', async () => {
-  const { hub, before } = await settled(), it = hub.repos.get('refunds')!
-  hub.repos.delete('refunds')
+  const { hub, before } = await settled(), it = hub.repos.get('app-api-refunds')!
+  hub.repos.delete('app-api-refunds')
   hub.repos.set('refunds-old', Object.assign(it, { name: 'refunds-old' }))
   const after = await run(hub, folderWith(), { before: before.seen })
   assert.equal(after.good, false)
-  assert.ok(!hub.repos.has('refunds'))
-  assert.ok(after.said.some(line => line.includes('refunds was on GitHub, and is not there any more')))
+  assert.ok(!hub.repos.has('app-api-refunds'))
+  assert.ok(after.said.some(line => line.includes('app-api-refunds was on GitHub, and is not there any more')))
 })
 
 test('a repository that somebody made read-only with a click is told, and nothing else in it changes', async () => {
   const { hub, before } = await settled()
-  Object.assign(hub.repos.get('refunds')!, { archived: true, has_wiki: true })
+  Object.assign(hub.repos.get('app-api-refunds')!, { archived: true, has_wiki: true })
   const after = await run(hub, folderWith(), { before: before.seen })
   assert.equal(after.good, false)
-  assert.ok(after.said.some(line => line.includes('refunds is read-only on GitHub, but its line does not say that it ended')))
+  assert.ok(after.said.some(line => line.includes('app-api-refunds is read-only on GitHub, but its line does not say that it ended')))
   assert.deepEqual(hub.done, [])
 })
 
 test('once a team is in, the rules are left to settings.yml, so that two programs never mend one thing at once', async () => {
-  const { hub, before } = await settled(), refunds = hub.repos.get('refunds')!
-  refunds.rulesets.length = 0
-  refunds.policies.length = 0
+  const { hub, before } = await settled(), it = hub.repos.get('app-api-refunds')!
+  it.rulesets.length = 0
+  it.policies.length = 0
   await run(hub, folderWith(), { before: before.seen })
   assert.equal(hub.done.length, 0)
   // Another team gets in only behind the rules.
-  await run(hub, folderWith({ 'repositories.yaml': repositories.replace('refunds: checkout', 'refunds: merchants') }), { before: before.seen })
-  assert.deepEqual(hub.done.filter(line => line.startsWith('POST') || line.startsWith('PUT')), ['POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/rulesets', 'POST /repos/pavedroads/refunds/actions/policies', 'PUT /orgs/pavedroads/teams/merchants/repos/pavedroads/refunds'])
+  await run(hub, folderWith({ 'repositories.yaml': repositories.replace('app-api-refunds: checkout', 'app-api-refunds: merchants') }), { before: before.seen })
+  assert.deepEqual(hub.done.filter(line => line.startsWith('POST') || line.startsWith('PUT')), ['POST /repos/pavedroads/app-api-refunds/rulesets', 'POST /repos/pavedroads/app-api-refunds/rulesets', 'POST /repos/pavedroads/app-api-refunds/rulesets', 'POST /repos/pavedroads/app-api-refunds/actions/policies', 'PUT /orgs/pavedroads/teams/merchants/repos/pavedroads/app-api-refunds'])
 })
 
 test('one that has ended and was deleted is told once', async () => {
-  const files = { 'repositories.yaml': repositories.replace('refunds: checkout', 'refunds: {team: checkout, retired: 2026-12-25}') }, { hub, before } = await settled(files)
-  hub.repos.delete('refunds')
+  const files = { 'repositories.yaml': repositories.replace('app-api-refunds: checkout', 'app-api-refunds: {team: checkout, retired: 2026-12-25}') }, { hub, before } = await settled(files)
+  hub.repos.delete('app-api-refunds')
   const told = await run(hub, folderWith(files), { before: before.seen })
   assert.equal(told.good, false)
-  assert.ok(told.said.some(line => line.includes('refunds has ended, and should still be there to read')))
+  assert.ok(told.said.some(line => line.includes('app-api-refunds has ended, and should still be there to read')))
   assert.ok((await run(hub, folderWith(files), { before: forEverybody(told.seen, folderWith(files)) })).good)
 })
 
@@ -210,15 +210,15 @@ test('a wiki that was gone before its team got a new name is not made again eith
 
 test('nothing is left of the last look: nobody loses anything, no repository is made, and the run ends badly', async () => {
   const { hub } = await settled()
-  hub.repos.delete('refunds')
+  hub.repos.delete('app-api-refunds')
   const files = { 'teams/checkout.yaml': FILES['teams/checkout.yaml']!.replace('  leila-haddad: engineer\n', '') }, blind = await run(hub, folderWith(files), { lost: true })
   assert.equal(blind.good, false)
   assert.ok(blind.said.some(line => line.includes('Nothing is left of what the last run saw')))
-  assert.ok(inTeam(hub, 'checkout').includes('leila-haddad') && !hub.repos.has('refunds'))
+  assert.ok(inTeam(hub, 'checkout').includes('leila-haddad') && !hub.repos.has('app-api-refunds'))
   // The next one knows again what was there.
   const next = await run(hub, folderWith(files), { before: blind.seen })
-  assert.ok(!inTeam(hub, 'checkout').includes('leila-haddad') && !hub.repos.has('refunds'))
-  assert.ok(next.said.some(line => line.includes('refunds was on GitHub, and is not there any more')))
+  assert.ok(!inTeam(hub, 'checkout').includes('leila-haddad') && !hub.repos.has('app-api-refunds'))
+  assert.ok(next.said.some(line => line.includes('app-api-refunds was on GitHub, and is not there any more')))
 })
 
 test('in deployments only Pave writes', async () => {
@@ -228,9 +228,9 @@ test('in deployments only Pave writes', async () => {
 
 test('a repository is set again after a click', async () => {
   const { hub, before } = await settled()
-  Object.assign(hub.repos.get('refunds')!, { allow_merge_commit: true, default_branch: 'other' })
+  Object.assign(hub.repos.get('app-api-refunds')!, { allow_merge_commit: true, default_branch: 'other' })
   await run(hub, folderWith(), { before: before.seen })
-  assert.deepEqual([hub.repos.get('refunds')!.allow_merge_commit, hub.repos.get('refunds')!.default_branch], [false, 'main'])
+  assert.deepEqual([hub.repos.get('app-api-refunds')!.allow_merge_commit, hub.repos.get('app-api-refunds')!.default_branch], [false, 'main'])
 })
 
 test('a private repository gets no rules on the Free plan, and nobody makes it public by a program', async () => {
@@ -246,8 +246,8 @@ test('a private repository gets no rules on the Free plan, and nobody makes it p
 
 test('GitHub says yes and changes nothing: the run says so', async () => {
   const { hub, before } = await settled()
-  hub.repos.get('refunds')!.has_wiki = true
-  hub.trouble.push({ method: 'PATCH', path: /repos\/pavedroads\/refunds$/, answer: { status: 200, body: {} } })
+  hub.repos.get('app-api-refunds')!.has_wiki = true
+  hub.trouble.push({ method: 'PATCH', path: /repos\/pavedroads\/app-api-refunds$/, answer: { status: 200, body: {} } })
   const after = await run(hub, folderWith(), { before: before.seen })
   assert.equal(after.good, false)
   assert.ok(after.said.some(line => line.startsWith('GitHub said yes to these, and they are not so')))

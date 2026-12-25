@@ -66,6 +66,7 @@ export class Settings extends StandIn {
       return ok(it)
     }
     if (rest === '/code-security-configuration') return this.attached.has(repo.name) ? ok({ status: 'enforced', configuration: this.configuration }) : { status: 404 }
+    if (!rest && method === 'PATCH' && body.name && this.attached.delete(repo.name)) this.attached.add(body.name)     // it hangs on the repository, not on its name
     if (rest === '/contents/' && repo.name === 'images') return ok([{ name: 'README.md' }, { name: 'node-26.yaml' }])
     return super.repository(method, repo, rest, query, body)
   }

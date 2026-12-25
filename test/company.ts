@@ -19,7 +19,7 @@ export const FILES: Record<string, string> = {
   'rota.yaml': '2026-12-21: {first: chloe-dubois, second: elin-berg}\n2026-12-28: {first: yuki-tanaka, second: mateo-ruiz}\n',
   'strong-accounts.yaml': DOORS.map(door => `${door}: {platform: tom-okafor, security: amara-mensah}\n`).join(''),
   // Like ours, with a line for each wiki.
-  'repositories.yaml': 'org: security\nrefunds: checkout\npayouts: settlement\nmerchant-app: merchants\ndeployments: platform\n' + ['checkout', 'merchants', 'platform', 'security', 'settlement'].map(name => `team-${name}: ${name}\n`).join(''),
+  'repositories.yaml': 'org: security\napp-api-refunds: checkout\napp-api-payouts: settlement\napp-web-merchant-app: merchants\ndeployments: platform\n' + ['checkout', 'merchants', 'platform', 'security', 'settlement'].map(name => `team-${name}: ${name}\n`).join(''),
   'teams/checkout.yaml': team('checkout', 'Takes payments', 'sofia-marques: approver, yuki-tanaka: approver, leila-haddad: engineer, owen-price: engineer, ben-whitfield: product'),
   'teams/settlement.yaml': team('settlement', 'Keeps the books', 'marta-nowak: approver, ravi-shah: approver, chloe-dubois: engineer'),
   'teams/merchants.yaml': team('merchants', 'Looks after the businesses we serve', 'ines-carvalho: approver'),
@@ -55,11 +55,11 @@ function whereFor(folder: string): string {
   return JSON.stringify(here(value), null, 1)
 }
 
-/** GitHub with everybody in the organisation, and two owners. */
-export function github(): StandIn {
+/** GitHub with everybody in the organisation, two owners, and the repositories of this list. The first run makes the wikis. */
+export function github(list = FILES['repositories.yaml']!): StandIn {
   const hub = new StandIn()
   for (const [name, number] of Object.entries(NUMBERS)) hub.person(number, name, number <= 2 ? 'admin' : 'member')
-  for (const name of ['org', 'refunds', 'payouts', 'merchant-app', 'deployments']) hub.repo(name, { commits: ['Initial commit', 'First files'] })
+  for (const [, name] of list.matchAll(/^(?!team-)([\w-]+):/gm)) hub.repo(name!, { commits: ['Initial commit', 'First files'] })
   return hub
 }
 
@@ -72,7 +72,7 @@ export async function run(hub: StandIn, folder: string, more: Partial<Options> =
 
 /** The company after its first good run. The next runs know what this one saw. */
 export async function settled(changes: Files = {}): Promise<{ hub: StandIn, before: Run }> {
-  const hub = github(), before = await run(hub, folderWith(changes))
+  const hub = github(changes['repositories.yaml'] ?? undefined), before = await run(hub, folderWith(changes))
   hub.changes.length = 0
   return { hub, before }
 }

@@ -15,9 +15,9 @@ async function justNow(hub: StandIn, repo: string, login: string) {
 }
 
 test('Sofia makes a team', async () => {
-  const { hub, before } = await settled({ 'teams/merchants.yaml': null, 'repositories.yaml': FILES['repositories.yaml']!.replace('merchant-app: merchants\n', '').replace('team-merchants: merchants\n', '') })
-  hub.repos.delete('merchant-app')
-  hub.repo('merchant-app', { commits: ['Initial commit', 'First files'] })
+  const { hub, before } = await settled({ 'teams/merchants.yaml': null, 'repositories.yaml': FILES['repositories.yaml']!.replace('app-web-merchant-app: merchants\n', '').replace('team-merchants: merchants\n', '') })
+  hub.repos.delete('app-web-merchant-app')
+  hub.repo('app-web-merchant-app', { commits: ['Initial commit', 'First files'] })
   const after = await run(hub, folderWith(), { before: before.seen })
   assert.ok(after.good, after.said.join('\n'))
   const board = boardOf(hub, 'Merchants')
@@ -88,7 +88,7 @@ test('a card that the team took off stays away, also while something else fails'
 })
 
 test('a card that did not go in is tried again', async () => {
-  const { hub, before } = await settled(), issue = await justNow(hub, 'refunds', 'leila-haddad')
+  const { hub, before } = await settled(), issue = await justNow(hub, 'app-api-refunds', 'leila-haddad')
   const real = hub.fetch, broken: typeof hub.fetch = async (input, init) => String(init?.body).includes('AddCard') ? new Response('{"data": null, "errors": [{"message": "Something went wrong"}]}') : real(input, init)
   const one = await run(hub, folderWith(), { before: before.seen, fetch: broken })
   assert.equal(one.failed.length, 1)
@@ -100,23 +100,23 @@ test('a card that did not go in is tried again', async () => {
 test('Two that stay away', async () => {
   const { hub, before } = await settled()
   hub.person(99, 'a-stranger')
-  hub.issue('refunds', 'a-stranger', { created_at: LATER })
-  hub.issue('refunds', 'pavedroads-pave-approval[bot]', { created_at: LATER, labels: [{ name: 'alarm' }] })
-  hub.issue('refunds', 'leila-haddad', { created_at: LATER, pull_request: {} })
+  hub.issue('app-api-refunds', 'a-stranger', { created_at: LATER })
+  hub.issue('app-api-refunds', 'pavedroads-pave-approval[bot]', { created_at: LATER, labels: [{ name: 'alarm' }] })
+  hub.issue('app-api-refunds', 'leila-haddad', { created_at: LATER, pull_request: {} })
   await run(hub, folderWith(), { before: before.seen })
   assert.deepEqual(boardOf(hub, 'Checkout').cards, [])
 })
 
 test('an issue of one of our Apps lands in Inbox', async () => {
   const { hub, before } = await settled()
-  const issue = hub.issue('refunds', 'pavedroads-pave[bot]', { created_at: LATER })
+  const issue = hub.issue('app-api-refunds', 'pavedroads-pave[bot]', { created_at: LATER })
   await run(hub, folderWith(), { before: before.seen })
   assert.deepEqual(boardOf(hub, 'Checkout').cards, [issue.node_id])
 })
 
 test('Merchants ends', async () => {
   const { hub, before } = await settled()
-  const ended = { 'teams/merchants.yaml': null, 'repositories.yaml': FILES['repositories.yaml']!.replace('merchant-app: merchants', 'merchant-app: checkout').replace('team-merchants: merchants', 'team-merchants: {team: merchants, retired: 2026-12-25}') }
+  const ended = { 'teams/merchants.yaml': null, 'repositories.yaml': FILES['repositories.yaml']!.replace('app-web-merchant-app: merchants', 'app-web-merchant-app: checkout').replace('team-merchants: merchants', 'team-merchants: {team: merchants, retired: 2026-12-25}') }
   const board = boardOf(hub, 'Merchants')
   board.cards.push('I_1')
   const after = await run(hub, folderWith(ended), { before: before.seen })
