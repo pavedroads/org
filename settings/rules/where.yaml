@@ -7,7 +7,7 @@
 #   3. `versions` last, after the first version of each tool, because from then on only Pave makes one
 wiki: everywhere
 tags: everywhere
-main: [org]
+main: [org, images, workflows, specs, guardrails, golden-paths, agents, porthos, clusters, pave, handbook, .github]
 approval: nowhere
 versions: nowhere
 # What may start a workflow (actions.yaml). GitHub takes that list in each repository only.
