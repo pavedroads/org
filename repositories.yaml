@@ -6,22 +6,22 @@
 .github: platform
 handbook: platform
 org: security
-platform-agents: {team: platform, was: agents}
-platform-clusters: {team: platform, was: clusters}
-platform-deployments: {team: platform, was: deployments}      # only Pave writes here
-platform-golden-paths: {team: platform, was: golden-paths}
-platform-images: {team: platform, was: images}
-platform-pave: {team: platform, was: pave}
-platform-workflows: {team: platform, was: workflows}
-product-api-ledger: {team: settlement, was: app-api-ledger}
-product-api-payments: {team: checkout, was: app-api-payments}
-product-api-payouts: {team: settlement, was: app-api-payouts}
-product-api-practice-letters: {team: checkout, was: app-api-practice-letters}
-product-api-refunds: {team: checkout, was: app-api-refunds}
-product-web-merchant-app: {team: merchants, was: app-web-merchant-app}
-security-guardrails: {team: security, was: guardrails}
-security-porthos: {team: security, was: porthos}
-security-porthos-results: {team: security, was: porthos-results, visibility: private}
+platform-agents: platform
+platform-clusters: platform
+platform-deployments: platform      # only Pave writes here
+platform-golden-paths: platform
+platform-images: platform
+platform-pave: platform
+platform-workflows: platform
+product-api-ledger: settlement
+product-api-payments: checkout
+product-api-payouts: settlement
+product-api-practice-letters: checkout
+product-api-refunds: checkout
+product-web-merchant-app: merchants
+security-guardrails: security
+security-porthos: security
+security-porthos-results: {team: security, visibility: private}
 specs: platform
 
 # The wikis. A new team gets its own from its file in teams/.
