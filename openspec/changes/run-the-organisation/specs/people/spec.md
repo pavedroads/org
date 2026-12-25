@@ -32,7 +32,7 @@ GitHub gives old names to new people. So `org/accounts.yaml` SHALL hold each rea
 
 ### Requirement: Access ends first
 
-When somebody leaves, moves or is away, their access SHALL end with the merge. The request then lists their open cards. `away` keeps the place until its date. Whoever leaves us for good loses line, number and membership with one request and one yes.
+When somebody leaves, moves or is away, their access SHALL end with the merge. The request then lists their open cards. `away` keeps the place until its date. Whoever leaves for good loses line, number and membership with one request and one yes (`guardrails/approval`).
 
 #### Scenario: Leila moves to Settlement
 - **WHEN** Marta and Sofia have agreed

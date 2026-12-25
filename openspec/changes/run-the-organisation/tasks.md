@@ -24,7 +24,7 @@
 
 ## 4. The lists and the repositories
 
-- [ ] 4.1 Read the five plain lists. The test shows that each of these is refused with its line: a repository that stands there twice, an unknown team or word, a name from before, an account without a number, a guest for 45 days, a week on the rota without a name.
+- [ ] 4.1 Read the five plain lists. The test shows that each of these is refused with its line: a repository that stands there twice, an unknown team or word, a name from before, an account without a number, a guest for 45 days, a week on the rota without a name. See that each repository there has its kind: it stands on one of the two lists in `specs/release`, or it is an app.
 - [ ] 4.2 Make, open, move and retire a repository, and write the page "An app changes team". See that a repository made by hand, a right given by hand and an Admin for a day are told to Security within the hour, that one without a licence is told to its team, and that nobody but Pave can push to `deployments`.
 
 ## 5. People
