@@ -11,3 +11,4 @@
 | [A board or a repository is gone](a-board-or-a-repository-is-gone.md) | somebody deleted it |
 | [An update waits](an-update-waits.md) | a pull request of Dependabot that nobody merges |
 | [An emergency account is used](an-emergency-account-is-used.md) | an alarm, or you need one yourself |
+| [Something has to go in, and nobody can say yes](an-owner-in-an-emergency.md) | the approval page is broken, and an owner has to act |
