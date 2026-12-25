@@ -40,7 +40,7 @@
   - Seen on 25 December: `practice-letters` alone, then the other five in one change, each less than half a minute after its merge. Only the names were different afterwards.
 - [x] 4.4 When the last of the six has its new name, refuse a line that is none of ours and not `product-<type>-<app>`. The test shows that the name of an app alone is refused, with the line to write instead, and that our own files pass.
 - [x] 4.5 Say in the name of every repository whose it is: `platform-` and `security-` for our own ten, `product-` for the six apps. First in `specs` and in the shared build, then by their lines, all sixteen in one change. See that nobody loses a right and no rule is gone for a moment, that the next run finds nothing to change, and that every check here calls the shared one by its new name. Then take `was` out of the sixteen lines, and see that nothing changes. The tests pass for a wrong name in `was`, and for one that goes too early.
-  - Seen on 25 December: all sixteen in one change, the last one 35 seconds after its merge. Only the names were different afterwards, no rule and no right was gone, and the next run found nothing to change. Then `was` went out of the lines.
+  - Seen on 25 December: all sixteen in one change, the last one 35 seconds after its merge. Only the names were different afterwards, no rule and no right was gone, and the next run found nothing to change. Then `was` went out of the lines. The two repositories of our scanner got a second new name on the same day, because the first one did not say what they are for: `security-scanning` and `security-scanning-results`.
 
 ## 5. People
 

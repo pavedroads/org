@@ -34,7 +34,7 @@ The line is the same, `platform-pave: {team: platform, was: old-name}`. What is 
 2. **The shared build, still under its old name.** A new version of it knows the new names, and Security adds that version to `build-versions.yaml`. Afterwards it would be too late: our own checks can't start any more until they call the new version.
 3. **Whoever checks signatures** gets the new signer beside the one of before: the last check in each cluster, the approval page and Pave.
 4. **The line.** The merge gives GitHub the new name within a minute.
-5. **Whoever calls something in it** names the new place, such as `pavedroads/platform-workflows/.github/workflows/repository.yml@v1.3.0`. Until then no check starts there, and the run says `startup_failure`.
+5. **Whoever calls something in it** names the new place, such as `pavedroads/platform-workflows/.github/workflows/repository.yml@v1.3.1`. Until then no check starts there, and the run says `startup_failure`.
 6. **An App that trusts a workflow in it.** An owner writes the new name into that rule, on the page of the App on GitHub, and `settings/apps.yaml` says it too. Until then the App opens nothing for this workflow.
 7. **New signatures.** Each one names the repository it was made in. So `platform-images` signs every copy once more, Porthos, our scanner, looks at every image once more, and our own programs are built anew.
 

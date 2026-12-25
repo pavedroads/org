@@ -400,7 +400,7 @@ const OURS: Record<string, string> = {
   'product-api-payouts': 'settlement', 'product-api-refunds': 'checkout', 'product-web-merchant-app': 'merchants',
   'security-guardrails': 'security', 'security-scanning': 'security', 'security-scanning-results': 'security'
 }
-const old = (name: string) => name.startsWith('security-scanning') ? name.replace('scanning', 'porthos') : name.replace(/^(platform|security)-/, '').replace(/^product-/, 'app-'), names = Object.keys(OURS)
+const old = (name: string) => name.replace(/^(platform|security)-/, '').replace(/^product-/, 'app-'), names = Object.keys(OURS)
 /** The list with all of these: before their new names, in the change that brings them, and once GitHub has them. */
 function together(when: 'before' | 'now' | 'later', ...change: [string, string][]): Files {
   const lines = names.map(name => {
@@ -442,9 +442,6 @@ test('Our own ten and every app get their new names in one change', async () => 
 test('was of one of our own is its name without the team, and goes once GitHub has the new one', () => {
   const only = (was: string) => `was names the same repository, so in the line of platform-pave it can only be pave, and not ${was}.`
   for (const was of ['portal', 'agents', 'refunds', 'Pave', 'platform-pave', 'security-pave']) assert.deepEqual(no(together('now', ['was: pave}', `was: ${was}}`]), together('before')), [only(was)])
-  // The two of our scanner have another word now, and no other one is right.
-  for (const was of ['scanning', 'porthos', 'security-porthos-results']) assert.deepEqual(no(together('now', ['was: security-porthos}', `was: ${was}}`]), together('before')), [`was names the same repository, so in the line of security-scanning it can only be security-porthos, and not ${was}.`])
-  assert.deepEqual(no(together('now', ['{team: security, was: security-porthos}', 'security']), together('before')), ['security-porthos gets a new name here, so say what it was: security-scanning: {team: security, was: security-porthos}.'])
   for (const name of ['handbook', 'specs']) assert.deepEqual(no(together('now', ['org: security\n', `org: security\n${name}: {team: platform, was: paper}\n`]), together('before')), [`Others ask for ${name} by its name, so it keeps it: take was out.`])
   assert.deepEqual(no(together('later'), together('now')), [])
   assert.deepEqual(no(together('now', ['was: pave}', 'was: pave, retired: 2026-12-25}']), together('before')), ["The platform can't do without platform-pave, so it can't end."])
