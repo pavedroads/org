@@ -1,7 +1,7 @@
 // Reads the lists and the team files of this repository. Everything that is wrong is named with its file and line.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { appOf, componentTypes, longestName, plain, tools } from './specs/words.js'
+import { appOf, appRepository, componentTypes, longestName, plain, tools } from './specs/words.js'
 import { CORE_SCHEMA, load, YAMLException } from './yaml/reader.ts'
 
 export const ORGANISATION = 'pavedroads'
@@ -79,7 +79,8 @@ export function readYaml(file: string, text: string): { value: unknown, problem?
 
 export const textOf = (folder: string, file: string): string => existsSync(join(folder, file)) ? readFileSync(join(folder, file), 'utf8') : ''
 
-export function readOrg(folder: string, today = new Date().toISOString().slice(0, 10)): { org: Org, problems: Problem[] } {
+/** `before`: these files are only compared with. A line that was right in its day still counts there. */
+export function readOrg(folder: string, today = new Date().toISOString().slice(0, 10), before = false): { org: Org, problems: Problem[] } {
   const problems: Problem[] = []
   const text = (file: string) => textOf(folder, file)
   const org: Org = { accounts: new Map(), teams: new Map(), unread: [], repositories: new Map(), guests: new Map(), rota: [], doors: [] }
@@ -138,10 +139,10 @@ export function readOrg(folder: string, today = new Date().toISOString().slice(0
     if (!app && !wiki && !STAYS.includes(name)) return no(`${name} can't be the repository of an app, so write app-<type>-<app>, such as app-api-loyalty, with a type out of ${componentTypes.join(', ')} and a free name of at most ${longestName} letters.`, true, 'name-does-not-fit')
     const twin = app && [...org.repositories.keys()].find(other => appOf(other) === app)
     if (twin) return taken(`${app} has a line already, ${twin}, and a name is given once, so take this line out, or give a new app another name.`)
+    if (app === name && !before) return no(`The repository of an app is called app-<type>-<app>, so write ${appRepository('api', app)}: ${line.team}, or one of ${componentTypes.slice(1).join(', ')} in place of api.`, true, 'name-does-not-fit')
     if (line.was !== undefined) {
       if (wiki) return no(`A wiki is called like its team, so write was into teams/${name.slice(5)}.yaml and not here.`)
       if (!app) return no(`Others ask for ${name} by its name, so it keeps it: take was out.`)
-      if (app === name) return taken(`An app keeps its name, and only its repository gets a new one, so write app-<type>-${app}: {team: ${line.team}, was: ${app}}.`)
       if (line.was !== app) return taken(`was names the same app, so in the line of ${name} it can only be ${app}, and not ${line.was}.`)
     }
     if (line.visibility !== undefined && !['public', 'private'].includes(line.visibility as string)) return no(`visibility is public or private, not ${line.visibility}.`)

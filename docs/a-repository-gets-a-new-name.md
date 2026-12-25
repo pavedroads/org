@@ -4,6 +4,8 @@ The repository of an app is called `app-<type>-<app>`. In `app-api-payments` liv
 
 The app keeps its name, and it keeps the type it was made as. So a repository gets a new name once: from the form of before to this one. Nobody clicks it on GitHub. Somebody changes one line, and the App `org-admin` does the rest.
 
+All six apps of ours have theirs since 25 December 2026. So the check refuses a line with the name of an app alone, such as `loyalty: merchants`, and shows the one to write.
+
 ## One line
 
 In `repositories.yaml`:

@@ -10,13 +10,13 @@ import { plan } from '../programs/plan.ts'
 import { FILES, folderWith, inTeam, run, settled, TODAY, type Files, type Run } from './company.ts'
 import type { Repo, StandIn } from './github.ts'
 
-/** The list as it was before the repositories of the apps got new names. */
-const list = FILES['repositories.yaml']!.replaceAll(/^app-[a-z]+-(\S+):/gm, '$1:'), BEFORE = { 'repositories.yaml': list }
-/** The same list, with these lines in place of the one of refunds. */
-const refunds = (...lines: string[]): Files => ({ 'repositories.yaml': list.replace('refunds: checkout\n', lines.map(line => `${line}\n`).join('')) })
 const NEW = 'app-api-refunds: {team: checkout, was: refunds}'
-/** Every app with its new name in one change. */
-const FILES_WITH_WAS = { 'repositories.yaml': FILES['repositories.yaml']!.replaceAll(/^(app-[a-z]+-(\S+)): (\S+)/gm, '$1: {team: $3, was: $2}') }
+/** The list with the new name of every app, like ours. */
+const list = FILES['repositories.yaml']!.replaceAll(/^(app-[a-z]+-(\S+)): (\S+)/gm, '$1: {team: $3, was: $2}')
+/** The same list, with these lines in place of the one of refunds. */
+const refunds = (...lines: string[]): Files => ({ 'repositories.yaml': list.replace(`${NEW}\n`, lines.map(line => `${line}\n`).join('')) })
+/** The files from before refunds got its new name. They are only compared with: as files of today the check refuses them. */
+const BEFORE = refunds('refunds: checkout')
 
 /** What the check says to a change from these files to those. Each no is one sentence. */
 function no(now: Files, before: Files = BEFORE): string[] {
@@ -30,21 +30,50 @@ test('the words are those of specs, to the letter', () => {
   assert.equal(words('programs/specs/words.js'), words('node_modules/@pavedroads/specs/words.js'))
 })
 
-test('both forms of a line are right, and a line with a new name is not gone', () => {
-  for (const line of ['refunds: checkout', NEW, NEW.replace('api', 'custom'), 'app-api-refunds: {team: merchants, was: refunds}', `app-api-refunds: {team: checkout, was: refunds, retired: ${TODAY}}`]) assert.deepEqual(no(refunds(line)), [], line)
+/** GitHub, and what the last run saw, right before these repositories got their new names. No run makes that any more, because the check refuses such a list. */
+async function early(...names: string[]): ReturnType<typeof settled> {
+  const { hub, before } = await settled({ 'repositories.yaml': list })
+  let seen = JSON.stringify(before.seen)
+  for (const name of names.length ? names : ['app-api-refunds']) {
+    const old = name.replace(/^app-[a-z]+-/, '')
+    hub.notYet(name, old)
+    seen = seen.replaceAll(name, old)
+  }
+  return { hub, before: { ...before, seen: JSON.parse(seen) } }
+}
+
+test('Somebody writes the name of an app alone', () => {
+  const said = (app: string, team: string) => `The repository of an app is called app-<type>-<app>, so write app-api-${app}: ${team}, or one of web, worker, job, custom in place of api.`
+  // A new app, and one that nobody has given its new name. The files from before may still say it.
+  assert.deepEqual(no(refunds(NEW, 'statements: merchants')), [said('statements', 'merchants')])
+  assert.deepEqual(no(refunds(NEW, 'statements: {team: merchants, visibility: public}')), [said('statements', 'merchants')])
+  assert.deepEqual(no(BEFORE), [said('refunds', 'checkout')])
+  // Somebody gives an app its old name back.
+  for (const line of ['refunds: checkout', 'refunds: {team: checkout, was: refunds}', 'refunds: {team: checkout, was: payouts}']) assert.deepEqual(no(refunds(line), refunds(NEW)), [said('refunds', 'checkout')], line)
+  // What it says to write is right.
+  assert.deepEqual(no(refunds(NEW, 'app-api-statements: merchants')), [])
+})
+
+test('a wrong line that somebody merges all the same makes no repository', async () => {
+  const { hub, before } = await settled({ 'repositories.yaml': list }), after = await run(hub, folderWith(refunds(NEW, 'statements: merchants')), { before: before.seen })
+  assert.equal(after.good, false, 'every run is red until the line is right')
+  assert.deepEqual(hub.done, [])
+})
+
+test('a line with a new name is right, and the one before it is not gone', () => {
+  for (const line of [NEW, NEW.replace('api', 'custom'), 'app-api-refunds: {team: merchants, was: refunds}', `app-api-refunds: {team: checkout, was: refunds, retired: ${TODAY}}`]) assert.deepEqual(no(refunds(line)), [], line)
   // A new app, and what a line may do once it has the new name.
-  for (const line of ['app-job-statements: merchants', 'statements: merchants']) assert.deepEqual(no(refunds('refunds: checkout', line)), [], line)
+  assert.deepEqual(no(refunds(NEW, 'app-job-statements: merchants'), refunds(NEW)), [])
   for (const line of [NEW, 'app-api-refunds: {team: merchants, was: refunds}', `app-api-refunds: {team: checkout, was: refunds, retired: ${TODAY}}`]) assert.deepEqual(no(refunds(line), refunds(NEW)), [], line)
 })
 
 test('Somebody wants the images of another app', () => {
-  assert.deepEqual(no(refunds('refunds: checkout', 'app-api-evil: {team: merchants, was: refunds}')), ['was names the same app, so in the line of app-api-evil it can only be evil, and not refunds.'])
-  assert.deepEqual(no(refunds('refunds: checkout', 'app-api-evil: {team: merchants, was: evil}')), ['There never was a repository evil here, so write app-api-evil: merchants.'])
+  assert.deepEqual(no(refunds(NEW, 'app-api-evil: {team: merchants, was: refunds}')), ['was names the same app, so in the line of app-api-evil it can only be evil, and not refunds.'])
+  assert.deepEqual(no(refunds(NEW, 'app-api-evil: {team: merchants, was: evil}')), ['There never was a repository evil here, so write app-api-evil: merchants.'])
 })
 
 test('One app, two repositories', () => {
   const taken = (app: string, line: string) => `${app} has a line already, ${line}, and a name is given once, so take this line out, or give a new app another name.`
-  assert.deepEqual(no(refunds('refunds: checkout', 'app-web-refunds: merchants')), [taken('refunds', 'refunds')])
   // Neither its name nor the one from before ever comes back: not as a line, not as an app of another type, and not after the app has ended.
   for (const mine of [NEW, `app-api-refunds: {team: checkout, was: refunds, retired: ${TODAY}}`]) for (const theirs of ['refunds: merchants', 'app-web-refunds: merchants', 'app-web-refunds: {team: checkout, was: refunds}']) {
     assert.deepEqual(no(refunds(mine, theirs), refunds(mine)), [taken('refunds', 'app-api-refunds')], theirs)
@@ -54,7 +83,7 @@ test('One app, two repositories', () => {
 test('a name that no app can have is refused, with the form that is right', () => {
   const said = 'write app-<type>-<app>, such as app-api-loyalty, with a type out of api, web, worker, job, custom and a free name of at most 20 letters.'
   for (const name of ['app-service-loyalty', 'app-loyalty', 'app-api-pave', 'app-api-team-checkout', 'app-api-app-web-loyalty', 'app-api-a-name-of-many-letters', 'a-name-of-many-letters']) {
-    assert.deepEqual(no(refunds('refunds: checkout', `${name}: merchants`)), [`${name} can't be the repository of an app, so ${said}`])
+    assert.deepEqual(no(refunds(NEW, `${name}: merchants`)), [`${name} can't be the repository of an app, so ${said}`])
   }
 })
 
@@ -62,13 +91,11 @@ test('Somebody takes the old name out: was stays for good, and stands only where
   const stays = 'Old links and images still say refunds, so was stays for good: app-api-refunds: {team: checkout, was: refunds}.', keeps = (other: string) => `A repository called app-<type>-<app> keeps its name for good, so write app-api-refunds again, and not ${other}.`
   assert.deepEqual(no(refunds('app-api-refunds: checkout')), ['refunds gets a new name here, so say what it was: app-api-refunds: {team: checkout, was: refunds}.'])
   assert.deepEqual(no(refunds('app-api-refunds: checkout'), refunds(NEW)), [stays])
-  assert.deepEqual(no(refunds('refunds: checkout'), refunds(NEW)), [keeps('refunds')])
   assert.deepEqual(no(refunds('app-web-refunds: {team: checkout, was: refunds}'), refunds(NEW)), [keeps('app-web-refunds')])
   assert.deepEqual(no(refunds(NEW), refunds('app-api-refunds: checkout')), ['There never was a repository refunds here, so write app-api-refunds: checkout.'])
   // Only an app has one, and it is one word.
   const only = (was: string) => `was names the same app, so in the line of app-api-refunds it can only be refunds, and not ${was}.`
   for (const was of ['app-web-refunds', 'app-api-refunds', 'Refunds', 'payouts', 'null', '7']) assert.deepEqual(no(refunds(NEW.replace('was: refunds', `was: ${was}`))), [only(was)])
-  assert.deepEqual(no(refunds('refunds: {team: checkout, was: payouts}')), ['An app keeps its name, and only its repository gets a new one, so write app-<type>-refunds: {team: checkout, was: refunds}.'])
   assert.deepEqual(no({ 'repositories.yaml': list.replace('org: security', 'org: {team: security, was: lists}') }), ['Others ask for org by its name, so it keeps it: take was out.'])
   assert.deepEqual(no({ 'repositories.yaml': list.replace('team-checkout: checkout', 'team-checkout: {team: checkout, was: team-tills}') }), ['A wiki is called like its team, so write was into teams/checkout.yaml and not here.'])
 })
@@ -87,7 +114,6 @@ function said(line: string, now: Files): string[] {
 
 test('A list still says the old name', () => {
   for (const list of ['[org, refunds]', '{everywhereBut: [refunds]}']) {
-    assert.deepEqual(said(list, BEFORE), [], list)
     assert.deepEqual(said(list, refunds(NEW)), ['settings/rules/where.yaml:4: refunds is called app-api-refunds from now on, so write the new name into the line approval too.'], list)
     assert.deepEqual(said(list.replace('refunds', 'app-api-refunds'), refunds(NEW)), [], list)
   }
@@ -95,7 +121,7 @@ test('A list still says the old name', () => {
 
 test('A list still says the old name, and somebody merges it all the same: a new app gets every rule, and nobody loses one', async () => {
   for (const wrong of ['refunds', 'nobody-we-know']) {
-    const { hub, before } = await settled(BEFORE), folder = folderWith(refunds(NEW, 'app-api-loyalty: merchants')), rules = (name: string) => JSON.stringify(hub.repos.get(name)!.rulesets), payouts = rules('payouts')
+    const { hub, before } = await early(), folder = folderWith(refunds(NEW, 'app-api-loyalty: merchants')), rules = (name: string) => JSON.stringify(hub.repos.get(name)!.rulesets), payouts = rules('app-api-payouts')
     writeFileSync(join(folder, 'settings/rules/where.yaml'), `wiki: everywhere\ntags: everywhere\nmain: everywhere\napproval: {everywhereBut: [${wrong}]}\nversions: everywhere\nstarts: everywhere\n`)
     // What a run saw counts only when no file has a mistake, so each one goes on from the last good look.
     await run(hub, folder, { before: before.seen })
@@ -104,14 +130,14 @@ test('A list still says the old name, and somebody merges it all the same: a new
     assert.equal(after.good, false, 'every run is red until the list is right')
     assert.deepEqual(Object.fromEntries(hub.repos.get('app-api-loyalty')!.teams), { merchants: 'push' })
     assert.match(rules('app-api-loyalty'), /"required_status_checks":\[\{"context":"approval","integration_id":6385411\}\]/, wrong)
-    assert.equal(rules('payouts'), payouts)
+    assert.equal(rules('app-api-payouts'), payouts)
   }
 })
 
 test('one mistake gets one answer, also when a list names that repository', () => {
-  const line = 'app-api-refunds: {team: checkout, was: payouts}', at = list.split('\n').indexOf('refunds: checkout') + 1
+  const line = 'app-api-refunds: {team: checkout, was: payouts}', at = list.split('\n').indexOf(NEW) + 1
   assert.deepEqual(said('[org, app-api-refunds]', refunds(line)), [`repositories.yaml:${at}: was names the same app, so in the line of app-api-refunds it can only be refunds, and not payouts.`])
-  assert.deepEqual(said('[org, nobody]', BEFORE), ['settings/rules/where.yaml:4: approval: write everywhere, nowhere, a list, or {everywhereBut: [a list]}. The names have to stand in repositories.yaml.'])
+  assert.deepEqual(said('[org, nobody]', refunds(NEW)), ['settings/rules/where.yaml:4: approval: write everywhere, nowhere, a list, or {everywhereBut: [a list]}. The names have to stand in repositories.yaml.'])
 })
 
 test('Somebody puts the name in quotes: a line has the one form that all our programs can read', () => {
@@ -146,7 +172,7 @@ const all = ({ name: _, teams, people, files, policies = [], ...rest }: Repo) =>
 const nothing = (said: Run) => said.said.includes('Nothing to change: GitHub is as the files say.')
 
 test('refunds gets its new name', async () => {
-  const { hub, before } = await settled(BEFORE), it = hub.repos.get('refunds')!, asked: string[] = []
+  const { hub, before } = await early(), it = hub.repos.get('refunds')!, asked: string[] = []
   it.files.set('app.yaml', 'name: refunds\npurpose: Gives customers their money back\n')
   it.description = 'Gives customers their money back'
   hub.issue('refunds', 'owen-price', { created_at: '2026-01-31T10:00:00Z' })
@@ -168,15 +194,15 @@ test('refunds gets its new name', async () => {
 })
 
 test('two new names in one change', async () => {
-  const { hub, before } = await settled(BEFORE)
-  const after = await run(hub, folderWith({ 'repositories.yaml': list.replace('refunds: checkout', NEW).replace('payouts: settlement', 'app-api-payouts: {team: settlement, was: payouts}') }), { before: before.seen })
+  const { hub, before } = await early('app-api-refunds', 'app-api-payouts')
+  const after = await run(hub, folderWith(refunds(NEW)), { before: before.seen })
   assert.ok(after.good, after.said.join('\n'))
   assert.deepEqual(hub.done, [RENAMED, 'PATCH /repos/pavedroads/payouts'])
   assert.ok(hub.repos.has('app-api-refunds') && hub.repos.has('app-api-payouts'))
 })
 
 test('a new name, a new member and another team in one change', async () => {
-  const { hub, before } = await settled(BEFORE)
+  const { hub, before } = await early()
   const joins = { 'teams/merchants.yaml': `${FILES['teams/merchants.yaml']}  ravi-shah: engineer\n` }
   const after = await run(hub, folderWith({ ...joins, ...refunds('app-api-refunds: {team: merchants, was: refunds}') }), { before: before.seen })
   assert.ok(after.good, after.said.join('\n'))
@@ -187,7 +213,7 @@ test('a new name, a new member and another team in one change', async () => {
 })
 
 test('A run breaks off right after the new name', async () => {
-  const { hub, before } = await settled(BEFORE), folder = folderWith(refunds('app-api-refunds: {team: merchants, was: refunds}'))
+  const { hub, before } = await early(), folder = folderWith(refunds('app-api-refunds: {team: merchants, was: refunds}'))
   // From the moment of the new name GitHub does not answer any more.
   let on = true
   const fetch: typeof globalThis.fetch = async (input, init) => {
@@ -207,7 +233,7 @@ test('A run breaks off right after the new name', async () => {
 })
 
 test('Nothing is left under either name', async () => {
-  const { hub, before } = await settled(BEFORE), folder = folderWith(refunds(NEW))
+  const { hub, before } = await early(), folder = folderWith(refunds(NEW))
   hub.repos.delete('refunds')
   const said = 'Somebody has to look (security): Neither app-api-refunds nor refunds is on GitHub any more. No program makes an empty one in its place.'
   // Whether the last run knew it or not: the line itself says that there was one.
@@ -220,7 +246,7 @@ test('Nothing is left under either name', async () => {
 })
 
 test('Somebody makes a new refunds', async () => {
-  const { hub, before } = await settled(BEFORE), folder = folderWith({ ...refunds(NEW), 'teams/merchants.yaml': `${FILES['teams/merchants.yaml']}  ravi-shah: engineer\n` })
+  const { hub, before } = await early(), folder = folderWith({ ...refunds(NEW), 'teams/merchants.yaml': `${FILES['teams/merchants.yaml']}  ravi-shah: engineer\n` })
   const untouched = async (last: Run) => {
     for (const name of ['refunds', 'app-api-refunds']) hub.repos.get(name)!.people.set(99, 'admin')
     const were = ['refunds', 'app-api-refunds'].map(name => all(hub.repos.get(name)!)), after = await run(hub, folder, { before: last.seen })
@@ -242,7 +268,7 @@ test('Somebody makes a new refunds', async () => {
 })
 
 test('an app ends in the same change, or later, under its new name', async () => {
-  const ENDS = `app-api-refunds: {team: checkout, was: refunds, retired: ${TODAY}}`, { hub, before } = await settled(BEFORE)
+  const ENDS = `app-api-refunds: {team: checkout, was: refunds, retired: ${TODAY}}`, { hub, before } = await early()
   const after = await run(hub, folderWith(refunds(ENDS)), { before: before.seen })
   assert.ok(after.good, after.said.join('\n'))
   assert.deepEqual(hub.done, [RENAMED, 'PATCH /repos/pavedroads/app-api-refunds'], 'first the name, because GitHub gives none to one that is read-only')
@@ -255,7 +281,7 @@ test('an app ends in the same change, or later, under its new name', async () =>
 })
 
 test('one that is read-only gets no new name, and the run says so', async () => {
-  const { hub, before } = await settled(BEFORE)
+  const { hub, before } = await early()
   hub.repos.get('refunds')!.archived = true
   const after = await run(hub, folderWith(refunds(NEW)), { before: before.seen })
   assert.equal(after.good, false)
@@ -264,7 +290,7 @@ test('one that is read-only gets no new name, and the run says so', async () => 
 })
 
 test('GitHub refuses the new name: nobody new gets in, and the next run tries again', async () => {
-  const { hub, before } = await settled(BEFORE), folder = folderWith(refunds('app-api-refunds: {team: merchants, was: refunds}'))
+  const { hub, before } = await early(), folder = folderWith(refunds('app-api-refunds: {team: merchants, was: refunds}'))
   hub.trouble.push({ method: 'PATCH', path: /repos\/pavedroads\/refunds$/, answer: { status: 422, body: { message: 'Validation Failed' } } })
   const after = await run(hub, folder, { before: before.seen })
   assert.equal(after.good, false)
@@ -276,7 +302,7 @@ test('GitHub refuses the new name: nobody new gets in, and the next run tries ag
 })
 
 test('GitHub shows the old name for a moment longer: nobody is called for it', async () => {
-  const { hub, before } = await settled(BEFORE), old = [...hub.repos.keys()].map(name => ({ name, private: false, archived: false }))
+  const { hub, before } = await early(), old = [...hub.repos.keys()].map(name => ({ name, private: false, archived: false }))
   const after = await run(hub, folderWith(refunds(NEW)), { before: before.seen, tell: line => { if (line.startsWith('  done: refunds is called')) hub.trouble.push({ path: /orgs\/pavedroads\/repos/, answer: { status: 200, body: old } }) } })
   assert.equal(hub.trouble.length, 0, 'the old list was read')
   assert.ok(after.good)
@@ -284,7 +310,7 @@ test('GitHub shows the old name for a moment longer: nobody is called for it', a
 })
 
 test('An issue from just before a new name', async () => {
-  const { hub, before } = await settled(BEFORE), issue = hub.issue('refunds', 'leila-haddad', { created_at: '2099-01-01T00:00:00Z' })
+  const { hub, before } = await early(), issue = hub.issue('refunds', 'leila-haddad', { created_at: '2099-01-01T00:00:00Z' })
   const after = await run(hub, folderWith(refunds(NEW)), { before: before.seen })
   assert.ok(after.good, after.said.join('\n'))
   assert.deepEqual(hub.boards.find(board => board.title === 'Checkout')!.cards, [issue.node_id])
@@ -292,12 +318,12 @@ test('An issue from just before a new name', async () => {
 })
 
 test('below a pull request stands each new name, and nothing else', async () => {
-  const { before } = await settled(BEFORE), text = await plan(folderWith(FILES_WITH_WAS), before.seen)
+  const { before } = await early('app-api-refunds', 'app-api-payouts', 'app-web-merchant-app'), text = await plan(folderWith(refunds(NEW)), before.seen)
   assert.deepEqual(text.split('\n').filter(line => line.startsWith('  ')), ['refunds is called app-api-refunds', 'payouts is called app-api-payouts', 'merchant-app is called app-web-merchant-app'].map(line => `  ${line} from now on`))
 })
 
 test('a new refunds never takes the place of the app that is gone', async () => {
-  const { hub, before } = await settled(BEFORE), folder = folderWith(refunds(NEW)), renamed = await run(hub, folder, { before: before.seen })
+  const { hub, before } = await early(), folder = folderWith(refunds(NEW)), renamed = await run(hub, folder, { before: before.seen })
   hub.repos.delete('app-api-refunds')
   hub.repo('refunds')
   hub.changes.length = 0
@@ -312,9 +338,9 @@ test('a new refunds never takes the place of the app that is gone', async () => 
 })
 
 test('a repository that comes from elsewhere with the right name keeps its code, and its line opens it', async () => {
-  const { hub, before } = await settled(BEFORE), folder = folderWith(refunds('refunds: checkout', 'app-api-reports: merchants')), it = hub.repo('app-api-reports', { commits: ['Count what we sold', 'Second one'] })
+  const { hub, before } = await settled({ 'repositories.yaml': list }), folder = folderWith(refunds(NEW, 'app-api-reports: merchants')), it = hub.repo('app-api-reports', { commits: ['Count what we sold', 'Second one'] })
   // Until then nobody gets in, and Security hears of it.
-  const click = await run(hub, folderWith(BEFORE), { before: before.seen })
+  const click = await run(hub, folderWith(refunds(NEW)), { before: before.seen })
   assert.deepEqual([click.good, click.notes.filter(note => note.stops).map(note => note.hidden)], [false, ['app-api-reports has no line in repositories.yaml.']])
   const after = await run(hub, folder, { before: click.seen })
   assert.ok(after.good, after.said.join('\n'))
@@ -334,7 +360,7 @@ test('each way out that the page names ends in a good run', async () => {
     'neither, and an owner brings it back': { renamed: false, wrong: hub => { kept = hub.repos.get('refunds')!; hub.repos.delete('refunds') }, right: hub => hub.repos.set('refunds', kept) }
   }
   for (const [what, { renamed, wrong, right }] of Object.entries(ways)) {
-    const { hub, before } = await settled(BEFORE), last = renamed ? await run(hub, folder, { before: before.seen }) : before, ours = hub.repos.get(renamed ? 'app-api-refunds' : 'refunds')
+    const { hub, before } = await early(), last = renamed ? await run(hub, folder, { before: before.seen }) : before, ours = hub.repos.get(renamed ? 'app-api-refunds' : 'refunds')
     await wrong(hub)
     const red = await run(hub, folder, { before: last.seen })
     assert.equal(red.good, false, what)
@@ -347,13 +373,13 @@ test('each way out that the page names ends in a good run', async () => {
 })
 
 test('nothing is left of the last look, and the new name comes all the same', async () => {
-  const { hub } = await settled(BEFORE), blind = await run(hub, folderWith(refunds(NEW)), { lost: true })
+  const { hub } = await early(), blind = await run(hub, folderWith(refunds(NEW)), { lost: true })
   assert.deepEqual(hub.done, [RENAMED])
   assert.deepEqual(blind.notes.filter(note => note.stops).map(note => note.say.slice(0, 40)), ['Nothing is left of what the last run saw'])
 })
 
 test('the answer to the new name gets lost on the way: asking again does no harm', async () => {
-  const { hub, before } = await settled(BEFORE)
+  const { hub, before } = await early()
   let lost = false
   const fetch: typeof globalThis.fetch = async (input, init) => { const answer = await hub.fetch(input, init); if (init?.method === 'PATCH' && !lost) { lost = true; throw new TypeError('fetch failed') } return answer }
   const after = await run(hub, folderWith(refunds(NEW)), { before: before.seen, fetch })

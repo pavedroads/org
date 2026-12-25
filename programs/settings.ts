@@ -101,7 +101,7 @@ export async function settings(options: Options): Promise<Result> {
 /** What GitHub lacks only because this merge has just brought it. A place where GitHub was not as the files before the merge said is somebody's hand, and Security hears of all of it. */
 async function cameWithMerge(before: string, now: Org, mine: Difference[], compare: (org: Org, wanted: Settings) => Promise<Difference[]>): Promise<Difference[]> {
   if (!existsSync(join(before, 'settings'))) return []
-  const { org, problems } = readOrg(before), then = readSettings(before, org.repositories.values())
+  const { org, problems } = readOrg(before, undefined, true), then = readSettings(before, org.repositories.values())
   if ([...problems, ...then.problems].some(problem => problem.stops)) return []
   // One that gets a new name with this merge is the same repository in the files from before.
   for (const { name, was } of now.repositories.values()) {

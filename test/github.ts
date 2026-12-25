@@ -59,6 +59,12 @@ export class StandIn {
     this.repos.set(name, repo)
     return repo
   }
+  /** As GitHub was before a repository got its new name: it has the old one, and nobody knows the new one yet. */
+  notYet(name: string, old: string): void {
+    const repo = this.repos.get(name)!
+    this.repos.delete(name)
+    this.repos.set(old, Object.assign(repo, { name: old }))
+  }
   issue(repo: string, login: string, more: Body = {}): Body {
     const number = this.repos.get(repo)!.issues.length + 1
     const user = { login, id: [...this.users].find(([, name]) => name === login)?.[0] ?? 0 }

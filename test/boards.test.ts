@@ -78,7 +78,7 @@ test('Ines asks Checkout', async () => {
 })
 
 test('a card that the team took off stays away, also while something else fails', async () => {
-  const { hub, before } = await settled(), files = { 'repositories.yaml': `${FILES['repositories.yaml']}new-app: checkout\n` }, cards = boardOf(hub, 'Checkout').cards
+  const { hub, before } = await settled(), files = { 'repositories.yaml': `${FILES['repositories.yaml']}app-api-new-app: checkout\n` }, cards = boardOf(hub, 'Checkout').cards
   const issue = await justNow(hub, 'team-checkout', 'ines-carvalho'), one = await run(hub, folderWith(files), { before: before.seen })
   assert.equal(one.failed.length, 1, 'the new app waits for its first files')
   assert.deepEqual(cards.splice(0), [issue.node_id])

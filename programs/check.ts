@@ -15,7 +15,7 @@ const handbook = 'https://pavedroads.github.io/handbook'
 export function check(folder: string, before?: string, today = new Date().toISOString().slice(0, 10)): Problem[] {
   const { org, problems } = readAll(folder, today)
   for (const problem of readSettings(folder, org.repositories.values()).problems) if (!problems.some(one => one.file === problem.file && one.text === problem.text)) problems.push(problem)
-  if (before && existsSync(join(before, 'accounts.yaml'))) problems.push(...comparedWithBefore(readOrg(before, today).org, org, readFileSync(join(folder, 'repositories.yaml'), 'utf8')))
+  if (before && existsSync(join(before, 'accounts.yaml'))) problems.push(...comparedWithBefore(readOrg(before, today, true).org, org, readFileSync(join(folder, 'repositories.yaml'), 'utf8')))
   return problems
 }
 

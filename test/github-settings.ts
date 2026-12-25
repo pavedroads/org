@@ -20,6 +20,12 @@ export class Settings extends StandIn {
   /** Settings that GitHub says yes to, and does not change. */
   ignored = new Set<string>()
 
+  /** What is written down by name goes back too. */
+  override notYet(name: string, old: string): void {
+    super.notYet(name, old)
+    if (this.attached.delete(name)) this.attached.add(old)
+  }
+
   constructor() {
     super()
     const { organization, 'immutable-releases': immutable } = settings('organization.yaml'), { starts: _, permissions, ...actions } = settings('actions.yaml')
