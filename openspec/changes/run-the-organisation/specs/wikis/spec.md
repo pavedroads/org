@@ -24,7 +24,7 @@ Between two marks on the front page Pave SHALL keep a card: purpose, lead, peopl
 
 ### Requirement: The team writes straight to main
 
-Everybody in the team SHALL be able to change a page on `main` alone. Everybody else, and every script or agent, SHALL propose, and somebody from the team decides. A run there may ask Pave for a new build of the site, and for nothing else (`pave/github-link`).
+Everybody in the team SHALL be able to change a page on `main` alone. Everybody else, and every script or agent, SHALL propose, and somebody from the team decides. A run there may ask Pave for `site`, a new build of the site, and for nothing else (`pave/github-link`).
 
 #### Scenario: Ben writes down a decision
 - **WHEN** Ben commits a page to `main`
@@ -52,15 +52,15 @@ A page MAY carry a date. When it has passed, one card, and never a second one, S
 
 ### Requirement: Platform's wiki says how to keep us going
 
-`team-platform/org/` SHALL say how to keep us going: the domain and its records, GitHub, keys, certificates, the machine, people in and out, costs, the first five minutes when something breaks, and what to do without the owner. A private fact SHALL never stand there, only where it is kept.
+`team-platform/org/` SHALL cover the domain and its records, GitHub, keys, certificates, the machine, people in and out, costs, the first five minutes when something breaks, and what to do without the owner. A private fact SHALL never stand there, only where it is kept.
 
 #### Scenario: The owner is away
 - **WHEN** nobody can sign in, and the owner does not answer
-- **THEN** Elin finds there what to look at first, and what to do meanwhile
+- **THEN** Elin finds there what to look at first, and what to do
 
 ### Requirement: What ends is known 30 days before
 
-`team-platform/org/calendar.yaml` SHALL name everything that ends, with its day and who looks after it. Thirty days before, Pave opens an issue (`pave/clock`). What has a file of its own, such as a partner, keeps its day there.
+`team-platform/org/calendar.yaml` SHALL name everything that ends or needs another look, with its day and who looks after it. Thirty days before, Pave opens an issue (`pave/clock`). What has a file of its own, such as a partner, keeps its day there.
 
 #### Scenario: The domain ends
 - **WHEN** `pavedroads.dev` ends in 30 days

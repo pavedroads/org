@@ -52,7 +52,7 @@ At level 2 (`agents/levels`) a person SHALL agree to an update. At level 3 Pave 
 
 ### Requirement: A waiting update is seen
 
-An update that has waited for 14 days, and a repository where Dependabot has stopped, SHALL stand on the team's morning list. Dependabot stops when nobody has reacted for 90 days, and only a banner on GitHub says so.
+An update that has waited for 14 days, and a repository where Dependabot has stopped, SHALL stand on the team's morning list (`pave/portal-pages`). Dependabot stops when nobody has reacted for 90 days, and only a banner on GitHub says so.
 
 #### Scenario: Nobody looked for three months
 - **WHEN** Dependabot has stopped in merchant-app

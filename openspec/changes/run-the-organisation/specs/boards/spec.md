@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Says how every team gets one board on GitHub for its work, how it is kept right, closed and copied, and what the team alone decides.
+How every team gets one board on GitHub, how it is kept right, closed and copied, and what the team alone decides.
 
 ## ADDED Requirements
 
 ### Requirement: Every team has one board
 
-A merged team file SHALL give the team one board within a minute, copied from our template: Inbox, Ready, In progress, In review, Done. Its people SHALL get Write; only owners and our App have more. There is no switch against it.
+A merged team file SHALL give the team one board within a minute, copied from our template: Inbox, Ready, In progress, In review, Done. Its people SHALL get Write, only owners and our App more.
 
 #### Scenario: Sofia makes a team
 - **WHEN** Daniel has agreed to `pave team create checkout`, and the file is merged
@@ -19,7 +19,7 @@ A merged team file SHALL give the team one board within a minute, copied from ou
 The number of each board SHALL be written down where only our App and the owners can change it. The check SHALL find the board by this number, never by its title. A board without a team SHALL be reported to Platform and left alone, because every member can make one.
 
 #### Scenario: Two boards called Checkout
-- **WHEN** Chloe makes a board of their own and calls it Checkout
+- **WHEN** Chloe makes a board and calls it Checkout
 - **THEN** the team's board keeps its people, Chloe's stays as it is, and Platform hears of it
 
 ### Requirement: The frame is put right, the content is the team's
@@ -36,15 +36,15 @@ Within the hour the check SHALL put back a board's name, who may see it, the tea
 
 ### Requirement: Our issues land in Inbox, a stranger's waits
 
-An issue that one of us or one of our Apps opens in a repository of the team SHALL stand in Inbox within the hour. A stranger's issue SHALL become a card only when the team puts it there. A card that the team removed stays away.
+An issue that one of us or one of our Apps opens in a repository of the team SHALL stand in Inbox within the hour. An alarm never does (`clusters/alarms`), because boards are public. A stranger's issue SHALL become a card only when the team puts it there. A card that the team removed stays away.
 
 #### Scenario: Ines asks Checkout
 - **WHEN** Ines opens an issue in `team-checkout`: can a café pay back in cash?
 - **THEN** within the hour it is a card in Checkout's Inbox
 
-#### Scenario: A stranger asks
-- **WHEN** somebody who is in no team opens an issue in refunds
-- **THEN** no card appears until Leila adds one
+#### Scenario: Two that stay away
+- **WHEN** a stranger and an alarm each open an issue in refunds
+- **THEN** no card appears, until Leila adds one for the stranger's
 
 ### Requirement: A board is closed, never deleted
 
@@ -56,7 +56,7 @@ When a team ends, its board SHALL be closed with all its cards. No program of ou
 
 ### Requirement: A copy leaves GitHub every night
 
-Every night the fields, views and cards of all boards, and all repositories, SHALL be copied to our own side (`clusters/three-clusters`). On the way nobody else SHALL be able to open a copy, because some are private.
+Every night the fields, views and cards of all boards, and all repositories, SHALL be copied to our own side (`clusters/three-clusters`). On the way nobody else SHALL be able to open a copy: not all of it is public.
 
 #### Scenario: An owner deletes a board
 - **WHEN** an owner deletes Checkout's board
