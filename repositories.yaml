@@ -12,6 +12,7 @@ ledger: settlement
 merchant-app: merchants
 org: security
 pave: platform
+payments: checkout
 porthos: security
 porthos-results: {team: security, visibility: private}
 practice-letters: checkout
