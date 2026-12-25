@@ -8,7 +8,7 @@
 #   3. `versions` last, after the first version of each tool, because from then on only Pave makes one
 wiki: everywhere
 tags: everywhere
-main: {everywhereBut: [deployments]}      # deployments follows once Pave's own pull requests went through there
+main: everywhere
 approval: nowhere
 versions: nowhere
 # What may start a workflow (actions.yaml). GitHub takes that list in each repository only.
