@@ -8,7 +8,7 @@ How one line (`specs/team-file`) lets a person in and out, and who is a guest or
 
 ### Requirement: One line lets a person in and out
 
-A person SHALL have the access that their line in `org` gives them, and no other: on GitHub within a minute of the merge, behind our sign-in within five (`platform-pave/sign-in`). Whoever plays an invented person gets that person's access.
+A person SHALL have the access that their line in `org` gives them, and no other: on GitHub within a minute of the merge, behind our sign-in within five (`platform-cli/sign-in`). Whoever plays an invented person gets that person's access.
 
 #### Scenario: Added by hand
 - **WHEN** an owner puts somebody without a line into a GitHub team
@@ -48,7 +48,7 @@ Below a pull request in `org` SHALL stand line by line what it would change on G
 
 ### Requirement: A guest has a last day
 
-`org/guests.yaml` SHALL let in an auditor: account, reason, and a last day at most 30 days away. Two people agree on it, one from Security. A guest joins no team, and only reads (`platform-pave/sign-in`).
+`org/guests.yaml` SHALL let in an auditor: account, reason, and a last day at most 30 days away. Two people agree on it, one from Security. A guest joins no team, and only reads (`platform-cli/sign-in`).
 
 #### Scenario: Too long
 - **WHEN** Daniel writes a last day 45 days away

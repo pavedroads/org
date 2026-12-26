@@ -20,7 +20,7 @@ Says how one file keeps the packages, base images and pipelines of every reposit
 
 ### Requirement: Dependabot never touches what runs
 
-`platform-deployments` SHALL never get the block for images, because Dependabot would then rewrite the files that say what runs. A new image SHALL reach production as a release only (`platform-pave/releases`).
+`platform-deployments` SHALL never get the block for images, because Dependabot would then rewrite the files that say what runs. A new image SHALL reach production as a release only (`platform-cli/releases`).
 
 #### Scenario: Somebody adds the block
 - **WHEN** a pull request gives `platform-deployments` the block for images
@@ -52,7 +52,7 @@ At level 2 (`platform-agents/levels`) a person SHALL agree to an update. At leve
 
 ### Requirement: A waiting update is seen
 
-An update that has waited for 14 days, and a repository where Dependabot has stopped, SHALL stand on the team's morning list (`platform-pave/portal-pages`). Dependabot stops when nobody has reacted for 90 days, and only a banner on GitHub says so.
+An update that has waited for 14 days, and a repository where Dependabot has stopped, SHALL stand on the team's morning list (`platform-cli/portal-pages`). Dependabot stops when nobody has reacted for 90 days, and only a banner on GitHub says so.
 
 #### Scenario: Nobody looked for three months
 - **WHEN** Dependabot has stopped in merchant-app

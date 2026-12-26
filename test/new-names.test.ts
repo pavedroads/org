@@ -396,11 +396,11 @@ test('the answer to the new name gets lost on the way: asking again does no harm
 
 /** Everything that gets its new name in one change, and the team that answers for it: our own ten, and every app. */
 const OURS: Record<string, string> = {
-  'platform-agents': 'platform', 'platform-clusters': 'platform', 'platform-deployments': 'platform', 'platform-golden-paths': 'platform', 'platform-images': 'platform', 'platform-pave': 'platform', 'platform-workflows': 'platform',
+  'platform-agents': 'platform', 'platform-archetypes': 'platform', 'platform-cli': 'platform', 'platform-clusters': 'platform', 'platform-deployments': 'platform', 'platform-images': 'platform', 'platform-workflows': 'platform',
   'product-api-payouts': 'settlement', 'product-api-refunds': 'checkout', 'product-web-merchant-app': 'merchants',
   'security-guardrails': 'security', 'security-scanning': 'security', 'security-scanning-results': 'security'
 }
-const old = (name: string) => name.replace(/^(platform|security)-/, '').replace(/^product-/, 'app-'), names = Object.keys(OURS)
+const old = (name: string) => ({ 'platform-archetypes': 'platform-golden-paths', 'platform-cli': 'platform-pave' })[name] ?? name.replace(/^(platform|security)-/, '').replace(/^product-/, 'app-'), names = Object.keys(OURS)
 /** The list with all of these: before their new names, in the change that brings them, and once GitHub has them. */
 function together(when: 'before' | 'now' | 'later', ...change: [string, string][]): Files {
   const lines = names.map(name => {
@@ -433,24 +433,28 @@ test('Our own ten and every app get their new names in one change', async () => 
     assert.deepEqual(hub.done, [], when)
   }
   // Somebody makes one with a name of before. It has no line, and it says nothing about ours.
-  hub.repo('pave')
+  hub.repo('clusters')
   const other = await run(hub, folderWith(together('later')), { before: forEverybody(last.seen, folder) })
-  assert.deepEqual(other.notes.filter(note => note.stops).map(note => note.hidden ?? note.say), ['pave has no line in repositories.yaml.'])
+  assert.deepEqual(other.notes.filter(note => note.stops).map(note => note.hidden ?? note.say), ['clusters has no line in repositories.yaml.'])
   assert.deepEqual(hub.done, [])
 })
 
 test('was of one of our own is its name without the team, and goes once GitHub has the new one', () => {
-  const only = (was: string) => `was names the same repository, so in the line of platform-pave it can only be pave, and not ${was}.`
-  for (const was of ['portal', 'agents', 'refunds', 'Pave', 'platform-pave', 'security-pave']) assert.deepEqual(no(together('now', ['was: pave}', `was: ${was}}`]), together('before')), [only(was)])
+  const only = (was: string) => `was names the same repository, so in the line of platform-clusters it can only be clusters, and not ${was}.`
+  for (const was of ['people', 'agents', 'refunds', 'Clusters', 'platform-clusters', 'security-clusters']) assert.deepEqual(no(together('now', ['was: clusters}', `was: ${was}}`]), together('before')), [only(was)])
+  // Two have another word now, and no other one is right.
+  for (const was of ['cli', 'pave', 'platform-golden-paths']) assert.deepEqual(no(together('now', ['was: platform-pave}', `was: ${was}}`]), together('before')), [`was names the same repository, so in the line of platform-cli it can only be platform-pave, and not ${was}.`])
+  // An owner gives these two their names by hand, so their lines may come without it.
+  assert.deepEqual(no(together('now', ['{team: platform, was: platform-pave}', 'platform'], ['{team: platform, was: platform-golden-paths}', 'platform']), together('before')), [])
   for (const name of ['handbook', 'specs']) assert.deepEqual(no(together('now', ['org: security\n', `org: security\n${name}: {team: platform, was: paper}\n`]), together('before')), [`Others ask for ${name} by its name, so it keeps it: take was out.`])
   assert.deepEqual(no(together('later'), together('now')), [])
-  assert.deepEqual(no(together('now', ['was: pave}', 'was: pave, retired: 2026-12-25}']), together('before')), ["The platform can't do without platform-pave, so it can't end."])
+  assert.deepEqual(no(together('now', ['was: clusters}', 'was: clusters, retired: 2026-12-25}']), together('before')), ["The platform can't do without platform-clusters, so it can't end."])
   // The name alone is no line of ours any more. Only the files from before may still say it.
-  assert.deepEqual(check(folderWith(together('later', ['platform-pave: platform', 'pave: platform'])), undefined, TODAY).map(one => one.text.slice(0, 43)), ["pave can't be the repository of an app, so "])
+  assert.deepEqual(check(folderWith(together('later', ['platform-clusters: platform', 'clusters: platform'])), undefined, TODAY).map(one => one.text.slice(0, 47)), ["clusters can't be the repository of an app, so "])
   // It never comes back, and it is never left out from the start.
-  assert.deepEqual(no(together('later', ['platform-pave: platform', 'platform-pave: {team: platform, was: pave}']), together('later')), ['There is no repository pave here that could get a new name, so write platform-pave: platform.'])
-  assert.deepEqual(no(together('now', ['{team: platform, was: pave}', 'platform']), together('before')), ['pave gets a new name here, so say what it was: platform-pave: {team: platform, was: pave}.'])
-  assert.deepEqual(said('{everywhereBut: [org, pave]}', together('now'), together('before')), ['settings/rules/where.yaml:4: pave is called platform-pave from now on, so write the new name into the line approval too.'])
+  assert.deepEqual(no(together('later', ['platform-clusters: platform', 'platform-clusters: {team: platform, was: clusters}']), together('later')), ['There is no repository clusters here that could get a new name, so write platform-clusters: platform.'])
+  assert.deepEqual(no(together('now', ['{team: platform, was: clusters}', 'platform']), together('before')), ['clusters gets a new name here, so say what it was: platform-clusters: {team: platform, was: clusters}.'])
+  assert.deepEqual(said('{everywhereBut: [org, clusters]}', together('now'), together('before')), ['settings/rules/where.yaml:4: clusters is called platform-clusters from now on, so write the new name into the line approval too.'])
 })
 
 test('was went too early: no empty one takes the place, and nobody loses a right', async () => {

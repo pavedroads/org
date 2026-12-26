@@ -38,7 +38,7 @@ The repository of an app SHALL be called `product-<type>-<app>` (`specs/app-file
 
 ### Requirement: One of our own says its team
 
-A repository of Platform or Security SHALL have the team in front of its name, such as `platform-pave` and `security-guardrails`. `.github`, `handbook`, `org` and `specs` SHALL have none, and keep their names, because others ask for them by name.
+A repository of Platform or Security SHALL have the team in front of its name, such as `platform-cli` and `security-guardrails`. `.github`, `handbook`, `org` and `specs` SHALL have none, and keep their names, because others ask for them by name.
 
 #### Scenario: Whose is it?
 - **WHEN** Leila opens the list of our repositories on GitHub
@@ -108,7 +108,7 @@ The name of a repository or a team SHALL never be given a second time, also when
 
 ### Requirement: The rules come before the people
 
-A new repository SHALL be open to nobody but our Apps until its rules are on (`org/github-settings`). Pave puts in the first files (`platform-pave/apps`), then the rules go on, then the team gets in. When one step fails, the team stays out, and the next check goes on from there.
+A new repository SHALL be open to nobody but our Apps until its rules are on (`org/github-settings`). Pave puts in the first files (`platform-cli/apps`), then the rules go on, then the team gets in. When one step fails, the team stays out, and the next check goes on from there.
 
 #### Scenario: Leila starts refunds
 - **WHEN** the line `product-api-refunds: checkout` is merged

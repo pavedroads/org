@@ -7,11 +7,11 @@
 handbook: platform
 org: security
 platform-agents: platform
+platform-archetypes: platform
+platform-cli: platform
 platform-clusters: platform
 platform-deployments: platform      # only Pave writes here
-platform-golden-paths: platform
 platform-images: platform
-platform-pave: platform
 platform-workflows: platform
 product-api-ledger: settlement
 product-api-payments: checkout
