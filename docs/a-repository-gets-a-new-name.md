@@ -6,7 +6,7 @@ The first word in the name of a repository says whose it is. What belongs to all
 
 So the repository of an app gets a new name only when we change what stands in front, for all of them at once. That was on 25 December 2026. One of our own can also get another word behind its front, one that says better what is in it: `platform-cli` and `platform-archetypes` did on 26 December 2026. On the same day what belongs to all of us got `company-` in front.
 
-Nobody clicks a new name on GitHub. Somebody changes the line, and the App `org-admin` does the rest. Only the five of 26 December got their names by hand, [seconds before their lines](https://github.com/pavedroads/company-org/pull/79), because the approval page of that day could not read `was` for them yet. Never the other way round: with the line first and no `was`, a run could make an empty repository of that name.
+Nobody clicks a new name on GitHub. Somebody changes the line, and the App `org-admin` does the rest. Only the five of 26 December got their names by hand, seconds before their lines: first [two](https://github.com/pavedroads/company-org/pull/79), then [three](https://github.com/pavedroads/company-org/pull/81). The approval page of that day could not read `was` for them yet. And `company-org` can't give itself a name, because the program that gives names runs there. Never the other way round: with the line first and no `was`, a run could make an empty repository of that name.
 
 ## One line
 
