@@ -23,4 +23,4 @@ Nothing yet. After the first no we write it here, with the reason, so that nobod
 
 ## Who reads for whom
 
-Our buddy team stands in [our team file](https://github.com/pavedroads/org/blob/main/teams/{{name}}.yaml). It may read our changes, and it steps in when none of us is there.
+Our buddy team stands in [our team file](https://github.com/pavedroads/company-org/blob/main/teams/{{name}}.yaml). It may read our changes, and it steps in when none of us is there.

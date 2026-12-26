@@ -8,7 +8,7 @@ Which few accounts can change what our rules protect, who holds them, and who he
 
 ### Requirement: One list names every strong account
 
-`org/strong-accounts.yaml` SHALL name the two owners of the GitHub organisation, and who administers the key services, the approval machine, the secret stores, the sign-in and (through SSH) the machine of the clusters. Nobody SHALL have such a right without a line, and somebody from Security who did not write it agrees to every change. While Platform and Security are invented teams, an owner on it SHALL count as a real person of both (`security-guardrails/approval`), and may sign in.
+`company-org/strong-accounts.yaml` SHALL name the two owners of the GitHub organisation, and who administers the key services, the approval machine, the secret stores, the sign-in and (through SSH) the machine of the clusters. Nobody SHALL have such a right without a line, and somebody from Security who did not write it agrees to every change. While Platform and Security are invented teams, an owner on it SHALL count as a real person of both (`security-guardrails/approval`), and may sign in.
 
 #### Scenario: Mateo is to look after a secret store
 - **WHEN** Tom asks for a line for Mateo

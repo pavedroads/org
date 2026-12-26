@@ -19,7 +19,7 @@ export const FILES: Record<string, string> = {
   'rota.yaml': '2026-12-21: {first: chloe-dubois, second: elin-berg}\n2026-12-28: {first: yuki-tanaka, second: mateo-ruiz}\n',
   'strong-accounts.yaml': DOORS.map(door => `${door}: {platform: tom-okafor, security: amara-mensah}\n`).join(''),
   // Like ours, with a line for each wiki.
-  'repositories.yaml': 'org: security\nproduct-api-refunds: checkout\nproduct-api-payouts: settlement\nproduct-web-merchant-app: merchants\nplatform-deployments: platform\n' + ['checkout', 'merchants', 'platform', 'security', 'settlement'].map(name => `team-${name}: ${name}\n`).join(''),
+  'repositories.yaml': 'company-org: security\nproduct-api-refunds: checkout\nproduct-api-payouts: settlement\nproduct-web-merchant-app: merchants\nplatform-deployments: platform\n' + ['checkout', 'merchants', 'platform', 'security', 'settlement'].map(name => `team-${name}: ${name}\n`).join(''),
   'teams/checkout.yaml': team('checkout', 'Takes payments', 'sofia-marques: approver, yuki-tanaka: approver, leila-haddad: engineer, owen-price: engineer, ben-whitfield: product'),
   'teams/settlement.yaml': team('settlement', 'Keeps the books', 'marta-nowak: approver, ravi-shah: approver, chloe-dubois: engineer'),
   'teams/merchants.yaml': team('merchants', 'Looks after the businesses we serve', 'ines-carvalho: approver'),

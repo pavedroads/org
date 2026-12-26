@@ -21,11 +21,11 @@ const BEFORE = refunds('app-api-refunds: {team: checkout, was: refunds}')
 /** What the check says to a change from these files to those. Each no is one sentence. */
 function no(now: Files, before: Files = BEFORE): string[] {
   const said = check(folderWith(now), folderWith(before), TODAY).map(one => one.text)
-  for (const text of said) assert.match(text, /^[^.]+(\.yaml[^.]+)*\.$/, 'one sentence')
+  for (const text of said) assert.match(text, /^[^.]+(\.(yaml|github)[^.]+)*\.$/, 'one sentence')
   return said
 }
 
-test('the words are those of specs, to the letter', () => {
+test('the words are those of company-specs, to the letter', () => {
   const words = (path: string) => readFileSync(join(import.meta.dirname, '..', path), 'utf8')
   assert.equal(words('programs/specs/words.js'), words('node_modules/@pavedroads/specs/words.js'))
 })
@@ -103,7 +103,7 @@ test('was stands in a line for the one run that gives the new name', () => {
   // It is one word: the name right before this one.
   const only = (was: string) => `was names the same app, so in the line of product-api-refunds it can only be app-api-refunds, and not ${was}.`
   for (const was of ['refunds', 'app-web-refunds', 'product-api-refunds', 'App-api-refunds', 'app-api-payouts', 'null', '7']) assert.deepEqual(no(refunds(NEW.replace('was: app-api-refunds', `was: ${was}`))), [only(was)])
-  assert.deepEqual(no({ 'repositories.yaml': list.replace('org: security', 'org: {team: security, was: lists}') }), ['Others ask for org by its name, so it keeps it: take was out.'])
+  assert.deepEqual(no({ 'repositories.yaml': `${list}.github: {team: platform, was: github}\n` }), ['GitHub asks for .github by this name, so it keeps it: take was out.'])
   assert.deepEqual(no({ 'repositories.yaml': list.replace('team-checkout: checkout', 'team-checkout: {team: checkout, was: team-tills}') }), ['A wiki is called like its team, so write was into teams/checkout.yaml and not here.'])
 })
 
@@ -120,7 +120,7 @@ function said(line: string, now: Files, before = BEFORE): string[] {
 }
 
 test('A list still says the old name', () => {
-  for (const list of ['[org, app-api-refunds]', '{everywhereBut: [app-api-refunds]}']) {
+  for (const list of ['[company-org, app-api-refunds]', '{everywhereBut: [app-api-refunds]}']) {
     assert.deepEqual(said(list, refunds(NEW)), ['settings/rules/where.yaml:4: app-api-refunds is called product-api-refunds from now on, so write the new name into the line approval too.'], list)
     assert.deepEqual(said(list.replace('app-api-refunds', 'product-api-refunds'), refunds(NEW)), [], list)
   }
@@ -143,8 +143,8 @@ test('A list still says the old name, and somebody merges it all the same: a new
 
 test('one mistake gets one answer, also when a list names that repository', () => {
   const line = 'product-api-refunds: {team: checkout, was: app-api-payouts}', at = list.split('\n').indexOf(NEW) + 1
-  assert.deepEqual(said('[org, product-api-refunds]', refunds(line)), [`repositories.yaml:${at}: was names the same app, so in the line of product-api-refunds it can only be app-api-refunds, and not app-api-payouts.`])
-  assert.deepEqual(said('[org, nobody]', refunds(NEW)), ['settings/rules/where.yaml:4: approval: write everywhere, nowhere, a list, or {everywhereBut: [a list]}. The names have to stand in repositories.yaml.'])
+  assert.deepEqual(said('[company-org, product-api-refunds]', refunds(line)), [`repositories.yaml:${at}: was names the same app, so in the line of product-api-refunds it can only be app-api-refunds, and not app-api-payouts.`])
+  assert.deepEqual(said('[company-org, nobody]', refunds(NEW)), ['settings/rules/where.yaml:4: approval: write everywhere, nowhere, a list, or {everywhereBut: [a list]}. The names have to stand in repositories.yaml.'])
 })
 
 test('Somebody puts the name in quotes: a line has the one form that all our programs can read', () => {
@@ -157,8 +157,8 @@ test('Somebody puts the name in quotes: a line has the one form that all our pro
   const all = (text: string) => ({ 'repositories.yaml': text })
   assert.deepEqual(no(all(list.replaceAll('\n', '\r\n'))), [unseen])
   assert.deepEqual(no(all(`\ufeff${list}`)), [unseen])
-  assert.deepEqual(no(all(list.replaceAll(/^(?=.)/gm, '  '))), [like('org: security')])
-  assert.deepEqual(no(all(JSON.stringify(readYaml('repositories.yaml', list).value))), [like('org: security')])
+  assert.deepEqual(no(all(list.replaceAll(/^(?=.)/gm, '  '))), [like('company-org: security')])
+  assert.deepEqual(no(all(JSON.stringify(readYaml('repositories.yaml', list).value))), [like('company-org: security')])
   assert.deepEqual(no(all(`---\n${list}`)), [like('product-api-loyalty: merchants')])
   assert.deepEqual(no(all(`${list}'security-scanning-results': {team: security, visibility: private}\n`)), [like('security-scanning-results: {team: security, visibility: private}')])
   // The name from before of a wiki stands in the file of its team, so the line to write does not say it.
@@ -168,7 +168,7 @@ test('Somebody puts the name in quotes: a line has the one form that all our pro
 })
 
 test('a list that nobody can read gets one answer', () => {
-  const answers = said('[org, app-api-refunds]', refunds('app-api-refunds: {team: checkout'))
+  const answers = said('[company-org, app-api-refunds]', refunds('app-api-refunds: {team: checkout'))
   assert.equal(answers.length, 1, answers.join('\n'))
   assert.match(answers[0]!, /^repositories\.yaml:\d+: Nobody can read this line/)
 })
@@ -394,13 +394,14 @@ test('the answer to the new name gets lost on the way: asking again does no harm
   assert.deepEqual(hub.done, [RENAMED, RENAMED], 'GitHub leads the second one on')
 })
 
-/** Everything that gets its new name in one change, and the team that answers for it: our own ten, and every app. */
+/** Everything that gets its new name in one change, and the team that answers for it: all of our own but `.github`, and every app. */
 const OURS: Record<string, string> = {
+  'company-handbook': 'platform', 'company-org': 'security', 'company-specs': 'platform',
   'platform-agents': 'platform', 'platform-archetypes': 'platform', 'platform-cli': 'platform', 'platform-clusters': 'platform', 'platform-deployments': 'platform', 'platform-images': 'platform', 'platform-workflows': 'platform',
   'product-api-payouts': 'settlement', 'product-api-refunds': 'checkout', 'product-web-merchant-app': 'merchants',
   'security-guardrails': 'security', 'security-scanning': 'security', 'security-scanning-results': 'security'
 }
-const old = (name: string) => name.replace(/^(platform|security)-/, '').replace(/^product-/, 'app-'), names = Object.keys(OURS)
+const old = (name: string) => name.replace(/^(company|platform|security)-/, '').replace(/^product-/, 'app-'), names = Object.keys(OURS)
 /** The list with all of these: before their new names, in the change that brings them, and once GitHub has them. */
 function together(when: 'before' | 'now' | 'later', ...change: [string, string][]): Files {
   const lines = names.map(name => {
@@ -408,11 +409,11 @@ function together(when: 'before' | 'now' | 'later', ...change: [string, string][
     const more = [`team: ${OURS[name]}`, ...(was ? [`was: ${was}`] : []), ...(name === 'security-scanning-results' ? ['visibility: private'] : [])]
     return `${when === 'before' ? old(name) : name}: ${more.length > 1 ? `{${more.join(', ')}}` : OURS[name]}\n`
   })
-  const others = list.replaceAll(/^product-.*\n/gm, '')
+  const others = list.replaceAll(/^(company|product)-.*\n/gm, '')
   return { 'repositories.yaml': change.reduce((text, [from, to]) => { assert.ok(text.includes(from), from); return text.replace(from, to) }, others.replace('platform-deployments: platform\n', lines.join(''))) }
 }
 
-test('Our own ten and every app get their new names in one change', async () => {
+test('All of our own and every app get their new names in one change', async () => {
   assert.deepEqual(no(together('now'), together('before')), [])
   const { hub, before } = await earlyWith(together('later'), names), folder = folderWith(together('now')), were = names.map(name => all(hub.repos.get(old(name))!)), others = [...hub.repos.values()].filter(one => !names.some(name => old(name) === one.name)).map(all)
   // Below the pull request stand these, and nothing else.
@@ -439,10 +440,12 @@ test('Our own ten and every app get their new names in one change', async () => 
   assert.deepEqual(hub.done, [])
 })
 
-test('was of one of our own is its name without the team, and goes once GitHub has the new one', () => {
-  const only = (was: string) => `was names the same repository, so in the line of platform-clusters it can only be clusters, and not ${was}.`
-  for (const was of ['people', 'agents', 'refunds', 'Clusters', 'platform-clusters', 'security-clusters']) assert.deepEqual(no(together('now', ['was: clusters}', `was: ${was}}`]), together('before')), [only(was)])
-  for (const name of ['handbook', 'specs']) assert.deepEqual(no(together('now', ['org: security\n', `org: security\n${name}: {team: platform, was: paper}\n`]), together('before')), [`Others ask for ${name} by its name, so it keeps it: take was out.`])
+test('was of one of our own is its name without the word in front, and goes once GitHub has the new one', () => {
+  const only = (name: string, was: string) => `was names the same repository, so in the line of ${name} it can only be ${old(name)}, and not ${was}.`
+  for (const was of ['people', 'agents', 'refunds', 'Clusters', 'platform-clusters', 'security-clusters', 'company-clusters']) assert.deepEqual(no(together('now', ['was: clusters}', `was: ${was}}`]), together('before')), [only('platform-clusters', was)])
+  for (const was of ['lists', 'specs', 'company-org', 'security-org']) assert.deepEqual(no(together('now', ['was: org}', `was: ${was}}`]), together('before')), [only('company-org', was)])
+  // An owner gives these three their names by hand, so their lines may come without it.
+  assert.deepEqual(no(together('now', ['{team: platform, was: handbook}', 'platform'], ['{team: security, was: org}', 'security'], ['{team: platform, was: specs}', 'platform']), together('before')), [])
   assert.deepEqual(no(together('later'), together('now')), [])
   assert.deepEqual(no(together('now', ['was: clusters}', 'was: clusters, retired: 2026-12-25}']), together('before')), ["The platform can't do without platform-clusters, so it can't end."])
   // The name alone is no line of ours any more. Only the files from before may still say it.
@@ -450,7 +453,22 @@ test('was of one of our own is its name without the team, and goes once GitHub h
   // It never comes back, and it is never left out from the start.
   assert.deepEqual(no(together('later', ['platform-clusters: platform', 'platform-clusters: {team: platform, was: clusters}']), together('later')), ['There is no repository clusters here that could get a new name, so write platform-clusters: platform.'])
   assert.deepEqual(no(together('now', ['{team: platform, was: clusters}', 'platform']), together('before')), ['clusters gets a new name here, so say what it was: platform-clusters: {team: platform, was: clusters}.'])
-  assert.deepEqual(said('{everywhereBut: [org, clusters]}', together('now'), together('before')), ['settings/rules/where.yaml:4: clusters is called platform-clusters from now on, so write the new name into the line approval too.'])
+  assert.deepEqual(said('{everywhereBut: [company-org, clusters]}', together('now'), together('before')), ['settings/rules/where.yaml:4: clusters is called platform-clusters from now on, so write the new name into the line approval too.'])
+})
+
+test('An owner gave three new names by hand, right before their lines came in: nothing is left to do, and nobody loses a right', async () => {
+  const three = names.filter(name => name.startsWith('company-')), folder = folderWith(together('later')), { hub, before } = await earlyWith(together('later'), three)
+  const were = [...hub.repos.values()].map(all)
+  for (const name of three) assert.equal((await hub.fetch(`https://api.github.com/repos/pavedroads/${old(name)}`, { method: 'PATCH', body: JSON.stringify({ name }) })).status, 200)
+  hub.changes.length = 0
+  let last = before.seen
+  for (const turn of ['first', 'second']) {
+    const after = await run(hub, folder, { before: last })
+    assert.ok(after.good && nothing(after), `${turn}: ${after.said.join('\n')}`)
+    assert.deepEqual(hub.done, [], turn)
+    assert.deepEqual([...hub.repos.values()].map(all), were, turn)
+    last = forEverybody(after.seen, folder)
+  }
 })
 
 test('was went too early: no empty one takes the place, and nobody loses a right', async () => {

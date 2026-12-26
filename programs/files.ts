@@ -9,21 +9,23 @@ export const NOBODY = 'no second person'
 export const ROLES = ['engineer', 'approver', 'product', 'platform', 'security'] as const
 export const DOORS = ['github', 'approval-machine', 'clusters-machine', 'key-services', 'secret-stores', 'sign-in']
 
-/** The platform can't do without these, so none of them ends by a line. Without `org` nobody could even take such a line back. */
+/** The platform can't do without these, so none of them ends by a line. Without `company-org` nobody could even take such a line back. */
 const STAYS: readonly string[] = [...tools, ...plain]
 /** Findings that nobody has mended yet. Everything else is public: GitHub takes no rules for a private repository on our plan, and Flux comes without a sign-in. */
 const PRIVATE = 'security-scanning-results'
 /** The page of the handbook that says why a name stays used. */
 const TAKEN = 'name-is-taken'
 
-/** The name right before this one: one of our own without the team, and for an app what `specs` says. `was` names it for the one run that gives the new name. */
-export const olderName = (name: string): string | undefined => STAYS.includes(name) ? /^(?:platform|security)-(.+)$/.exec(name)?.[1] : namesOf(name)[0] === name ? namesOf(name)[1] : undefined
+/** What belongs to all of us gets `company-` in front. An owner gives these three names on GitHub by hand, right before this list comes in, so their lines need no `was`. */
+const BY_HAND = ['company-handbook', 'company-org', 'company-specs']
+/** The name right before this one: one of our own without the word in front, and for an app what `company-specs` says. `was` names it for the one run that gives the new name. */
+export const olderName = (name: string): string | undefined => STAYS.includes(name) ? /^(?:company|platform|security)-(.+)$/.exec(name)?.[1] : namesOf(name)[0] === name ? namesOf(name)[1] : undefined
 
 export type Role = typeof ROLES[number]
 export type Member = { name: string, role: Role, away?: string, playedBy?: string }
 export type Team = { name: string, was?: string, purpose: string, invented: boolean, members: Member[] }
 export type Account = { name: string, number: number, person: string }
-/** `was` is the name from before: of a wiki out of the file of its team, where it stays, and of any other one out of its line, where it goes once GitHub has the new name. */
+/** `was` is the name from before: of a wiki out of the file of its team, where it stays, and of any other one out of its line, where it goes once GitHub has the new name and all our programs run with the new words. */
 export type Repository = { name: string, team: string, was?: string, private: boolean, retired?: string }
 export type Guest = { name: string, reason: string, until: string }
 export type Week = { from: string, first: string, second: string }
@@ -147,7 +149,7 @@ export function readOrg(folder: string, today = new Date().toISOString().slice(0
     if (app && !older && !before) return no(`The repository of an app is called product-<type>-<app>, so write ${app === name ? `${appRepository('api', app)}: ${line.team}, or one of ${componentTypes.slice(1).join(', ')} in place of api` : `${namesOf(name)[0]}: ${line.team}`}.`, true, 'name-does-not-fit')
     if (line.was !== undefined && !before) {
       if (wiki) return no(`A wiki is called like its team, so write was into teams/${name.slice(5)}.yaml and not here.`)
-      if (!older) return no(`Others ask for ${name} by its name, so it keeps it: take was out.`)
+      if (!older) return no(`GitHub asks for ${name} by this name, so it keeps it: take was out.`)
       if (line.was !== older) return taken(`was names the same ${app ? 'app' : 'repository'}, so in the line of ${name} it can only be ${older}, and not ${line.was}.`)
     }
     if (line.visibility !== undefined && !['public', 'private'].includes(line.visibility as string)) return no(`visibility is public or private, not ${line.visibility}.`)
@@ -300,6 +302,7 @@ export function comparedWithBefore(before: Org, now: Org, text: string): Problem
   if (names) for (const old of before.repositories.values()) {
     const wiki = old.name.startsWith('team-'), line = repositoryCalled(now, old.name), app = appOf(old.name)
     const isIt = (name: string) => app ? appOf(name) === app : olderName(name) === old.name, other = [...now.repositories.values()].find(one => isIt(one.name))
+    if (!line && other && BY_HAND.includes(other.name)) continue
     if (!line && other) {
       if (olderName(other.name) === old.name) no(other.name, `${old.name} gets a new name here, so say what it was: ${written({ ...other, was: old.name })}.`)
       else no(other.name, `The repository of an app keeps its type for good, so write ${namesOf(old.name)[0]}, and not ${other.name}.`)

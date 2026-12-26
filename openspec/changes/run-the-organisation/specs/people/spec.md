@@ -2,13 +2,13 @@
 
 ## Purpose
 
-How one line (`specs/team-file`) lets a person in and out, and who is a guest or on call.
+How one line (`company-specs/team-file`) lets a person in and out, and who is a guest or on call.
 
 ## ADDED Requirements
 
 ### Requirement: One line lets a person in and out
 
-A person SHALL have the access that their line in `org` gives them, and no other: on GitHub within a minute of the merge, behind our sign-in within five (`platform-cli/sign-in`). Whoever plays an invented person gets that person's access.
+A person SHALL have the access that their line in `company-org` gives them, and no other: on GitHub within a minute of the merge, behind our sign-in within five (`platform-cli/sign-in`). Whoever plays an invented person gets that person's access.
 
 #### Scenario: Added by hand
 - **WHEN** an owner puts somebody without a line into a GitHub team
@@ -24,7 +24,7 @@ Every role SHALL get Write on the team's board and wiki, and all but `product` o
 
 ### Requirement: A new account comes in by its number
 
-GitHub gives old names to new people. So `org/accounts.yaml` SHALL hold each real account's number, and no other SHALL get in. Beside a second account stands whose it is, because we count people (`security-guardrails/approval`). Somebody new signs in once with GitHub: that proves their number, and opens nothing. After the merge GitHub invites them. After 7 days without an answer, whoever asked is told. A number without a team lets somebody ask for one.
+GitHub gives old names to new people. So `company-org/accounts.yaml` SHALL hold each real account's number, and no other SHALL get in. Beside a second account stands whose it is, because we count people (`security-guardrails/approval`). Somebody new signs in once with GitHub: that proves their number, and opens nothing. After the merge GitHub invites them. After 7 days without an answer, whoever asked is told. A number without a team lets somebody ask for one.
 
 #### Scenario: Owen joins Checkout
 - **WHEN** Daniel has agreed, and Owen's line and number are merged
@@ -40,7 +40,7 @@ When somebody leaves, moves or is away, their access SHALL end with the merge. T
 
 ### Requirement: Nobody goes by mistake
 
-Below a pull request in `org` SHALL stand line by line what it would change on GitHub. The check SHALL take nobody out, and ask, when three people would go, or half of a team and at least two, or a list comes back empty. After a yes from Security it takes out exactly those. Half an answer takes nobody out.
+Below a pull request in `company-org` SHALL stand line by line what it would change on GitHub. The check SHALL take nobody out, and ask, when three people would go, or half of a team and at least two, or a list comes back empty. After a yes from Security it takes out exactly those. Half an answer takes nobody out.
 
 #### Scenario: Three at once
 - **WHEN** a merged change takes three people out of Checkout
@@ -48,7 +48,7 @@ Below a pull request in `org` SHALL stand line by line what it would change on G
 
 ### Requirement: A guest has a last day
 
-`org/guests.yaml` SHALL let in an auditor: account, reason, and a last day at most 30 days away. Two people agree on it, one from Security. A guest joins no team, and only reads (`platform-cli/sign-in`).
+`company-org/guests.yaml` SHALL let in an auditor: account, reason, and a last day at most 30 days away. Two people agree on it, one from Security. A guest joins no team, and only reads (`platform-cli/sign-in`).
 
 #### Scenario: Too long
 - **WHEN** Daniel writes a last day 45 days away
@@ -56,7 +56,7 @@ Below a pull request in `org` SHALL stand line by line what it would change on G
 
 ### Requirement: One list says who is on call
 
-`org/rota.yaml` SHALL name week by week who is on call, and the second call (`platform-clusters/alarms`). To swap a week, one asks and the other agrees. A new name SHALL need a yes from Security.
+`company-org/rota.yaml` SHALL name week by week who is on call, and the second call (`platform-clusters/alarms`). To swap a week, one asks and the other agrees. A new name SHALL need a yes from Security.
 
 #### Scenario: Chloe can't take a week
 - **WHEN** Chloe asks Ravi to swap, and Ravi agrees

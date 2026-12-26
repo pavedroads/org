@@ -24,7 +24,7 @@
   may: {members: write, organization_projects: admin, administration: write, pages: write}
   sits: everywhere
   key: none
-  trusts: {repository: org, workflow: people.yml, branch: main, starts: [push, repository_dispatch, schedule]}
+  trusts: {repository: company-org, workflow: people.yml, branch: main, starts: [push, repository_dispatch, schedule]}
 - name: org-settings
   id: 6385415
   client: Iv23ligA3SyjJlSPs55S
@@ -32,7 +32,7 @@
   may: {organization_administration: write, administration: write, organization_personal_access_tokens: read, organization_personal_access_token_requests: read}
   sits: everywhere
   key: none
-  trusts: {repository: org, workflow: settings.yml, branch: main, starts: [push, repository_dispatch, schedule]}
+  trusts: {repository: company-org, workflow: settings.yml, branch: main, starts: [push, repository_dispatch, schedule]}
 - name: porthos
   id: 6385416
   client: Iv23liVeXX9GdJ72gkg1

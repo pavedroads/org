@@ -14,7 +14,7 @@
 wiki: everywhere
 tags: everywhere
 main: everywhere
-approval: {everywhereBut: [.github, handbook, org, platform-agents, platform-archetypes, platform-cli, platform-clusters, platform-images, platform-workflows, product-api-practice-letters, security-guardrails, security-scanning, specs]}
+approval: {everywhereBut: [.github, company-handbook, company-org, company-specs, platform-agents, platform-archetypes, platform-cli, platform-clusters, platform-images, platform-workflows, product-api-practice-letters, security-guardrails, security-scanning]}
 versions: {everywhereBut: [platform-agents, platform-archetypes, platform-cli, platform-clusters, platform-workflows, security-guardrails, security-scanning]}
 # What may start a workflow (actions.yaml). GitHub takes that list in each repository only.
 starts: everywhere

@@ -1,11 +1,13 @@
 # Every repository, and the one team that answers for it. Only that team may write in it.
+# The first word says whose it is: company- is all of us, platform- and security- a team, product- an app, team- the wiki of a team. Only .github has none.
 # An app keeps its one name, payments, and its repository is called product-<type>-<app>.
 # The type is what the app was made as: api, web, worker, job or custom. A new app: product-api-loyalty: merchants
-# `was` is the name before, for the one run that gives the new name. It goes once GitHub has that.
+# `was` is the name before, for the one run that gives the new name. It goes once GitHub has that, and all our programs run with the new words.
 # A name is given once. When an app ends, its line stays: product-api-refunds: {team: checkout, retired: 2027-03-01}
 .github: platform
-handbook: platform
-org: security
+company-handbook: platform
+company-org: security
+company-specs: platform
 platform-agents: platform
 platform-archetypes: platform
 platform-cli: platform
@@ -22,7 +24,6 @@ product-web-merchant-app: merchants
 security-guardrails: security
 security-scanning: security
 security-scanning-results: {team: security, visibility: private}
-specs: platform
 
 # The wikis. A new team gets its own from its file in teams/.
 team-checkout: checkout

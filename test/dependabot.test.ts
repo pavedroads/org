@@ -14,7 +14,7 @@ test('Two days old: a package of somebody else waits seven days, our own does no
   }
 })
 
-test('A change for all: our own copy is what org says', () => {
+test('A change for all: our own copy is what company-org says', () => {
   const all = blocks('settings/dependabot.yml')
   for (const block of blocks('.github/dependabot.yml')) assert.deepEqual(block, all.find(one => one['package-ecosystem'] === block['package-ecosystem']))
 })

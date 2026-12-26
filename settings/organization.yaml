@@ -1,7 +1,8 @@
 # The organisation, in GitHub's own words. The program behind settings.yml writes what stands here, reads it back, and leaves all else alone.
 organization:
   description: An invented payments firm on a real developer platform. Nobody can pay here.
-  blog: https://pavedroads.github.io/handbook/       # `blog` is GitHub's word for the website. https://pavedroads.dev once the owner has set the name records
+  # `blog` is GitHub's word for the website. https://pavedroads.dev once the owner has set the name records
+  blog: https://pavedroads.github.io/company-handbook/
   default_repository_permission: none                # a right comes from a team, never from being a member
   members_can_create_public_repositories: false      # a repository comes from a line in repositories.yaml
   members_can_create_private_repositories: false

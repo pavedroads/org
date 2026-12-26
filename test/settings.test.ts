@@ -8,7 +8,7 @@ import { readSettings } from '../programs/settings-files.ts'
 import { FILES, folderWith } from './company.ts'
 import { Settings } from './github-settings.ts'
 
-const NAMES = ['org', 'product-api-refunds', 'product-api-payouts', 'product-web-merchant-app', 'platform-deployments', 'platform-images']
+const NAMES = ['company-org', 'product-api-refunds', 'product-api-payouts', 'product-web-merchant-app', 'platform-deployments', 'platform-images']
 const LISTS = { 'repositories.yaml': `${FILES['repositories.yaml']}platform-images: platform\n` }
 
 function github(names = NAMES): Settings {
@@ -237,9 +237,9 @@ test('a repository that has ended keeps what it has: nobody can change it any mo
 
 test('until the approval machine answers, main asks for a pull request only', async () => {
   const hub = github(), folder = folderWith(LISTS)
-  writeFileSync(join(folder, 'settings/rules/where.yaml'), 'wiki: everywhere\ntags: everywhere\nmain: [org]\napproval: nowhere\nversions: nowhere\nstarts: nowhere\n')
+  writeFileSync(join(folder, 'settings/rules/where.yaml'), 'wiki: everywhere\ntags: everywhere\nmain: [company-org]\napproval: nowhere\nversions: nowhere\nstarts: nowhere\n')
   await run(hub, folder, { only: ['rules'] })
-  assert.deepEqual(rule(hub, 'org', 'main').rules.map((one: { type: string }) => one.type), ['deletion', 'non_fast_forward', 'pull_request'])
+  assert.deepEqual(rule(hub, 'company-org', 'main').rules.map((one: { type: string }) => one.type), ['deletion', 'non_fast_forward', 'pull_request'])
   assert.deepEqual(hub.repos.get('product-api-refunds')!.rulesets.map(one => one.name), ['tags'])
 })
 
