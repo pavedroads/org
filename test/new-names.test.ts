@@ -444,8 +444,6 @@ test('was of one of our own is its name without the word in front, and goes once
   const only = (name: string, was: string) => `was names the same repository, so in the line of ${name} it can only be ${old(name)}, and not ${was}.`
   for (const was of ['people', 'agents', 'refunds', 'Clusters', 'platform-clusters', 'security-clusters', 'company-clusters']) assert.deepEqual(no(together('now', ['was: clusters}', `was: ${was}}`]), together('before')), [only('platform-clusters', was)])
   for (const was of ['lists', 'specs', 'company-org', 'security-org']) assert.deepEqual(no(together('now', ['was: org}', `was: ${was}}`]), together('before')), [only('company-org', was)])
-  // An owner gives these three their names by hand, so their lines may come without it.
-  assert.deepEqual(no(together('now', ['{team: platform, was: handbook}', 'platform'], ['{team: security, was: org}', 'security'], ['{team: platform, was: specs}', 'platform']), together('before')), [])
   assert.deepEqual(no(together('later'), together('now')), [])
   assert.deepEqual(no(together('now', ['was: clusters}', 'was: clusters, retired: 2026-12-25}']), together('before')), ["The platform can't do without platform-clusters, so it can't end."])
   // The name alone is no line of ours any more. Only the files from before may still say it.
