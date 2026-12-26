@@ -7,8 +7,8 @@
 handbook: platform
 org: security
 platform-agents: platform
-platform-archetypes: {team: platform, was: platform-golden-paths}
-platform-cli: {team: platform, was: platform-pave}
+platform-archetypes: platform
+platform-cli: platform
 platform-clusters: platform
 platform-deployments: platform      # only Pave writes here
 platform-images: platform

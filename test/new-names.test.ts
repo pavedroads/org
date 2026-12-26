@@ -444,7 +444,8 @@ test('was of one of our own is its name without the team, and goes once GitHub h
   for (const was of ['people', 'agents', 'refunds', 'Clusters', 'platform-clusters', 'security-clusters']) assert.deepEqual(no(together('now', ['was: clusters}', `was: ${was}}`]), together('before')), [only(was)])
   // Two have another word now, and no other one is right.
   for (const was of ['cli', 'pave', 'platform-golden-paths']) assert.deepEqual(no(together('now', ['was: platform-pave}', `was: ${was}}`]), together('before')), [`was names the same repository, so in the line of platform-cli it can only be platform-pave, and not ${was}.`])
-  assert.deepEqual(no(together('now', ['{team: platform, was: platform-pave}', 'platform']), together('before')), ['platform-pave gets a new name here, so say what it was: platform-cli: {team: platform, was: platform-pave}.'])
+  // An owner gives these two their names by hand, so their lines may come without it.
+  assert.deepEqual(no(together('now', ['{team: platform, was: platform-pave}', 'platform'], ['{team: platform, was: platform-golden-paths}', 'platform']), together('before')), [])
   for (const name of ['handbook', 'specs']) assert.deepEqual(no(together('now', ['org: security\n', `org: security\n${name}: {team: platform, was: paper}\n`]), together('before')), [`Others ask for ${name} by its name, so it keeps it: take was out.`])
   assert.deepEqual(no(together('later'), together('now')), [])
   assert.deepEqual(no(together('now', ['was: clusters}', 'was: clusters, retired: 2026-12-25}']), together('before')), ["The platform can't do without platform-clusters, so it can't end."])
