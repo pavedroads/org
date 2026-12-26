@@ -25,6 +25,11 @@ test('our own files have no mistake', () => {
   assert.equal(org.teams.size, 5)
 })
 
+test('Whose is it? The first word of each name says it', () => {
+  const { org } = readOrg(join(import.meta.dirname, '..'))
+  assert.deepEqual([...org.repositories.keys()].filter(name => !/^(company|platform|security|product|team)-/.test(name)), ['.github'])
+})
+
 test('Too long', () => {
   const guests = '# a comment\nan-auditor: {reason: yearly audit, until: 2027-02-08}\n', accounts = `${FILES['accounts.yaml']}an-auditor: 77\n`
   only({ 'accounts.yaml': accounts, 'guests.yaml': guests }, 'guests.yaml:2:', /30 days at most, so until 2027-01-24/)
@@ -70,7 +75,7 @@ test('a repository ends on the day itself, and the platform keeps what it stands
   const ends = (name: string, day: string) => ({ 'repositories.yaml': FILES['repositories.yaml']!.replace(new RegExp(`^${name}: (.*)$`, 'm'), `${name}: {team: $1, retired: ${day}}`) })
   only(ends('product-api-refunds', '2027-03-31'), 'repositories.yaml:2:', /product-api-refunds becomes read-only as soon as this line is merged, so retired takes no day after today, 2026-12-25/)
   assert.deepEqual(said(ends('product-api-refunds', TODAY)), [])
-  for (const name of ['org', 'platform-deployments']) only(ends(name, TODAY), 'repositories.yaml:', new RegExp(`The platform can't do without ${name}, so it can't end`))
+  for (const name of ['company-org', 'platform-deployments']) only(ends(name, TODAY), 'repositories.yaml:', new RegExp(`The platform can't do without ${name}, so it can't end`))
 })
 
 test('a guest who has gone leaves with the number, or GitHub would invite them again', () => {
@@ -88,7 +93,7 @@ test('the check compares with how it was, and nobody plays a real person', () =>
 })
 
 test('a no leads to a page of the handbook, at the address that opens', () => {
-  const list = FILES['repositories.yaml']!, page = (now: string, before = list) => check(folderWith({ 'repositories.yaml': now }), folderWith({ 'repositories.yaml': before }), TODAY).map(one => pageOf(one).replace('https://pavedroads.github.io/handbook/no/', ''))
+  const list = FILES['repositories.yaml']!, page = (now: string, before = list) => check(folderWith({ 'repositories.yaml': now }), folderWith({ 'repositories.yaml': before }), TODAY).map(one => pageOf(one).replace('https://pavedroads.github.io/company-handbook/no/', ''))
   assert.deepEqual(page(list, list.replace('product-api-refunds: checkout', 'product-api-refunds: {team: checkout, retired: 2026-01-31}')), ['name-is-taken/'])
   assert.deepEqual(page(list.replace('product-api-refunds: checkout', 'product-api-refunds: {team: checkout, teem: x}')), ['not-a-word/'], 'a line with a mistake is not gone')
   assert.deepEqual(page(`${list}product-service-loyalty: merchants\n`), ['name-does-not-fit/'])

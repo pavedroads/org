@@ -66,7 +66,7 @@ if (answer === undefined) { console.error('gh: HTTP 502'); process.exit(1) }
 process.stdout.write(spawnSync('jq', ['-r', rest[0]], { input: JSON.stringify(answer), encoding: 'utf8' }).stdout)
 `)
   chmodSync(join(bin, 'gh'), 0o755)
-  const { status, stdout } = spawnSync('sh', [join(import.meta.dirname, '../programs/last-seen.sh'), folder], { encoding: 'utf8', env: { ...process.env, PATH: bin + delimiter + process.env.PATH, GITHUB_REPOSITORY: 'pavedroads/org' } })
+  const { status, stdout } = spawnSync('sh', [join(import.meta.dirname, '../programs/last-seen.sh'), folder], { encoding: 'utf8', env: { ...process.env, PATH: bin + delimiter + process.env.PATH, GITHUB_REPOSITORY: 'pavedroads/company-org' } })
   const seen = join(folder, 'seen.json')
   return { status, stdout, seen: existsSync(seen) ? JSON.parse(readFileSync(seen, 'utf8')) as { run: string } : undefined, lost: existsSync(join(folder, 'lost')) }
 }

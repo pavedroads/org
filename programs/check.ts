@@ -10,7 +10,7 @@ import { readAll } from './people.ts'
 import { readSettings } from './settings-files.ts'
 
 /** Pages of the handbook, for whoever does not know what to do. Nobody owns pavedroads.dev yet, so this is the address that opens: the same as in settings/organization.yaml. */
-const handbook = 'https://pavedroads.github.io/handbook'
+const handbook = 'https://pavedroads.github.io/company-handbook'
 
 export function check(folder: string, before?: string, today = new Date().toISOString().slice(0, 10)): Problem[] {
   const { org, problems } = readAll(folder, today)

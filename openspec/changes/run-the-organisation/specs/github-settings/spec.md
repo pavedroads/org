@@ -8,7 +8,7 @@ How GitHub is set from files, and what happens to a click.
 
 ### Requirement: GitHub is as the files say
 
-A setting of GitHub SHALL be changed in `org/settings/` and nowhere else, in GitHub's words. After a merge, and every hour, the check SHALL write what differs and read it back, because GitHub sometimes says yes and changes nothing. What did not take, or can't be read, SHALL count as different. The public run SHALL say only that something differed. Security reads the rest behind our sign-in.
+A setting of GitHub SHALL be changed in `company-org/settings/` and nowhere else, in GitHub's words. After a merge, and every hour, the check SHALL write what differs and read it back, because GitHub sometimes says yes and changes nothing. What did not take, or can't be read, SHALL count as different. The public run SHALL say only that something differed. Security reads the rest behind our sign-in.
 
 #### Scenario: An owner lets themself through
 - **WHEN** an owner lets themself go around the rule `main` in refunds
@@ -25,7 +25,7 @@ What a merge brings is not on GitHub yet when the run after it looks. That SHALL
 
 #### Scenario: A rule was off when the repository got its new name
 - **GIVEN** somebody switched a rule off by hand in refunds
-- **WHEN** a merge minutes later gives the repository its new name (`org/repositories`)
+- **WHEN** a merge minutes later gives the repository its new name (`company-org/repositories`)
 - **THEN** the rule is on again, and Security is told, whichever of the two programs was faster
 
 ### Requirement: The same guards everywhere

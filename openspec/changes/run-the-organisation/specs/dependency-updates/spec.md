@@ -8,10 +8,10 @@ Says how one file keeps the packages, base images and pipelines of every reposit
 
 ### Requirement: One file for every repository
 
-`org/settings/dependabot.yml` SHALL be the only place that says what Dependabot looks at, and when. Pave SHALL copy it into each repository by pull request, without the blocks that repository does not need, and SHALL put right a copy that somebody changed. `approval` lets such a request in without a person only if this one file is changed, and it is what `org` says for that repository.
+`company-org/settings/dependabot.yml` SHALL be the only place that says what Dependabot looks at, and when. Pave SHALL copy it into each repository by pull request, without the blocks that repository does not need, and SHALL put right a copy that somebody changed. `approval` lets such a request in without a person only if this one file is changed, and it is what `company-org` says for that repository.
 
 #### Scenario: A change for all
-- **WHEN** Daniel and Amara have agreed on a new block for Java packages, and it is merged in `org`
+- **WHEN** Daniel and Amara have agreed on a new block for Java packages, and it is merged in `company-org`
 - **THEN** each repository with Java packages gets one pull request from Pave, and it goes in without another yes
 
 #### Scenario: Something else comes along
@@ -40,7 +40,7 @@ A new version of somebody else's package SHALL wait 7 days before Dependabot off
 
 ### Requirement: The level decides who merges
 
-At level 2 (`platform-agents/levels`) a person SHALL agree to an update. At level 3 Pave SHALL merge it once every check has passed, but only while every commit is from Dependabot or `upkeep` and only version lines changed. A new major version, a new maker and the end of a base always go to a person. In `org`, `platform-workflows`, `security-guardrails`, `platform-clusters` and `platform-agents` two of us SHALL read each update. `security-guardrails/approval` judges all this, never Pave.
+At level 2 (`platform-agents/levels`) a person SHALL agree to an update. At level 3 Pave SHALL merge it once every check has passed, but only while every commit is from Dependabot or `upkeep` and only version lines changed. A new major version, a new maker and the end of a base always go to a person. In `company-org`, `platform-workflows`, `security-guardrails`, `platform-clusters` and `platform-agents` two of us SHALL read each update. `security-guardrails/approval` judges all this, never Pave.
 
 #### Scenario: A small step at level 3
 - **WHEN** Dependabot offers a small step for payments, and every check passes

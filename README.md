@@ -1,4 +1,4 @@
-# org
+# company-org
 
 People, teams, repositories and GitHub's settings, as files. What it promises, and how far it is: [the spec](openspec/changes/run-the-organisation/proposal.md), and [what is done and what is not](openspec/changes/run-the-organisation/tasks.md).
 
@@ -26,7 +26,7 @@ You want to change one of these? Change the line and open a pull request. Below 
 You need Node 26. Nothing here can change GitHub without a right that you do not have.
 
 ```sh
-git clone https://github.com/pavedroads/org && cd org
+git clone https://github.com/pavedroads/company-org && cd company-org
 node programs/check.ts          # are all lists and settings right?
 ```
 

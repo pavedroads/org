@@ -54,6 +54,6 @@ export async function writeCopy(folder: string, file: string, github: GitHub, bo
   const key = paveKey(folder)
   if (!key) return 'No copy of the boards tonight: there is no key of Pave in settings/pave.pub to lock it with, and not all of it is public.'
   const copies = await copyBoards(github, boards)
-  writeFileSync(file, lock(JSON.stringify({ at: new Date().toISOString(), boards: copies }), key, 'org/copy'))
+  writeFileSync(file, lock(JSON.stringify({ at: new Date().toISOString(), boards: copies }), key, 'company-org/copy'))
   return `Copied ${copies.length} boards with ${copies.reduce((sum, board) => sum + board.cards.length, 0)} cards, and locked the copy for Pave.`
 }

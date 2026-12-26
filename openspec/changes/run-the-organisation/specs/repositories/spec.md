@@ -8,7 +8,7 @@ Which repositories the company has, which one team answers for each, and who may
 
 ### Requirement: One line names one team
 
-`org/repositories.yaml` SHALL have one line for each repository, such as `product-api-refunds: checkout`. It decides who owns it. Two lists in `specs/release` say its kind, a tool, one without versions or an app, and so which shared file it calls (`security-guardrails/approval`). The long form may add `was`, `visibility` and `retired`. A second line, an unknown team or an unknown word SHALL be refused, with its line. One without a line SHALL be reported to Security and opened to no team.
+`company-org/repositories.yaml` SHALL have one line for each repository, such as `product-api-refunds: checkout`. It says who owns it. Two lists in `company-specs/release` say its kind, a tool, one without versions or an app, and so which shared file it calls (`security-guardrails/approval`). The long form may add `was`, `visibility` and `retired`. A second line, or an unknown team or word, SHALL be refused, with its line. One without a line SHALL be reported to Security and opened to no team.
 
 #### Scenario: A repository made with a click
 - **WHEN** an owner makes a repository by hand
@@ -16,7 +16,7 @@ Which repositories the company has, which one team answers for each, and who may
 
 ### Requirement: Every program can read the list
 
-Some of our programs read `org/repositories.yaml` line by line, without a reader for YAML. So each repository SHALL have one line of its own, `name: team` or `name: {…}`, without quotes. Any other form SHALL be refused, with the line to write.
+Some of our programs read `company-org/repositories.yaml` line by line, without a reader for YAML. So each repository SHALL have one line of its own, `name: team` or `name: {…}`, without quotes. Any other form SHALL be refused, with the line to write.
 
 #### Scenario: Somebody puts the name in quotes
 - **WHEN** a change writes `"product-api-refunds": checkout`
@@ -24,7 +24,7 @@ Some of our programs read `org/repositories.yaml` line by line, without a reader
 
 ### Requirement: The repository of an app says its type and its name
 
-The repository of an app SHALL be called `product-<type>-<app>` (`specs/app-file`). A line with the name of the app alone SHALL be refused, with the line to write. One app SHALL have one repository, whatever the type. A name that is neither ours nor the one of an app SHALL be refused.
+The repository of an app SHALL be called `product-<type>-<app>` (`company-specs/app-file`). A line with the name of the app alone SHALL be refused, with the line to write. One app SHALL have one repository, whatever the type. A name that is neither ours nor the one of an app SHALL be refused.
 
 #### Scenario: One app, two repositories
 - **GIVEN** `product-api-refunds` belongs to Checkout
@@ -36,13 +36,13 @@ The repository of an app SHALL be called `product-<type>-<app>` (`specs/app-file
 - **THEN** the check refuses it, and shows `product-api-statements: merchants`
 - **AND** when somebody merges it all the same, no repository is made
 
-### Requirement: One of our own says its team
+### Requirement: One of our own says whose it is
 
-A repository of Platform or Security SHALL have the team in front of its name, such as `platform-cli` and `security-guardrails`. `.github`, `handbook`, `org` and `specs` SHALL have none, and keep their names, because others ask for them by name.
+What every team reads or stands in SHALL begin with `company-`: the handbook (`company-handbook`), the files that say who is who (`company-org`), and the contracts between our repositories (`company-specs`). Any other repository of Platform or Security SHALL have the team in front, such as `platform-cli` and `security-guardrails`. Only `.github` SHALL have nothing in front, because GitHub asks for it by that name.
 
 #### Scenario: Whose is it?
 - **WHEN** Leila opens the list of our repositories on GitHub
-- **THEN** each name says the team, or the type and the name of an app, or it is one of those four
+- **THEN** the first word of each name says it: the company, Platform, Security, an app, or the wiki of a team. Only `.github` has none
 
 ### Requirement: A repository gets its new name by its line
 
@@ -85,7 +85,7 @@ When a line says `was`, such as `product-api-refunds: {team: checkout, was: old-
 
 ### Requirement: Nobody guesses which repository is ours
 
-When both names of a repository are on GitHub, or neither of them, no program SHALL give a name or a right, or make a repository, and Security is told. The rules of the one with the new name go on (`org/github-settings`).
+When both names of a repository are on GitHub, or neither of them, no program SHALL give a name or a right, or make a repository, and Security is told. The rules of the one with the new name go on (`company-org/github-settings`).
 
 #### Scenario: Somebody makes a new refunds
 - **GIVEN** refunds has its new name
@@ -108,7 +108,7 @@ The name of a repository or a team SHALL never be given a second time, also when
 
 ### Requirement: The rules come before the people
 
-A new repository SHALL be open to nobody but our Apps until its rules are on (`org/github-settings`). Pave puts in the first files (`platform-cli/apps`), then the rules go on, then the team gets in. When one step fails, the team stays out, and the next check goes on from there.
+A new repository SHALL be open to nobody but our Apps until its rules are on (`company-org/github-settings`). Pave puts in the first files (`platform-cli/apps`), then the rules go on, then the team gets in. When one step fails, the team stays out, and the next check goes on from there.
 
 #### Scenario: Leila starts refunds
 - **WHEN** the line `product-api-refunds: checkout` is merged
@@ -116,7 +116,7 @@ A new repository SHALL be open to nobody but our Apps until its rules are on (`o
 
 ### Requirement: The line decides who writes, and nobody is Admin
 
-The owning team SHALL get Write, as far as the role of each person goes (`org/people`), and no other team: everybody else proposes from a copy of their own. Only the owners and our two Apps in `org` SHALL have Admin, because whoever has it can change the rules. In `platform-deployments` only Pave writes (`platform-deployments/cells`). A right given by hand is gone after the next check, and Security is told.
+The owning team SHALL get Write, as far as the role of each person goes (`company-org/people`), and no other team: everybody else proposes from a copy of their own. Only the owners and our two Apps in `company-org` SHALL have Admin, because whoever has it can change the rules. In `platform-deployments` only Pave writes (`platform-deployments/cells`). A right given by hand is gone after the next check, and Security is told.
 
 #### Scenario: Admin for a day
 - **WHEN** an owner makes Yuki Admin on payments
@@ -133,7 +133,7 @@ When an app changes team, one merge SHALL end the old team's right and begin the
 
 ### Requirement: A repository is retired, never deleted
 
-When an app or a tool ends, its repository SHALL become read-only, and its line stays with the day. No program of ours SHALL delete a repository. One that an owner deleted SHALL raise an alarm for Security and come back from last night's copy (`org/boards`).
+When an app or a tool ends, its repository SHALL become read-only, and its line stays with the day. No program of ours SHALL delete a repository. One that an owner deleted SHALL raise an alarm for Security and come back from last night's copy (`company-org/boards`).
 
 #### Scenario: refunds ends
 - **WHEN** `pave app retire refunds` is done

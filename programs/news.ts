@@ -22,7 +22,7 @@ export function writeNews(folder: string, file: string, from: string, details: s
   const key = paveKey(folder)
   if (!key) return console.log(`There is something that only we may read, and no key of Pave in ${KEY} to lock it with. So it stays here: run the program by hand to read it.`)
   const news = JSON.stringify({ from, at: new Date().toISOString(), details })
-  writeFileSync(file, JSON.stringify({ apiVersion: 'pavedroads.dev/v1', kind: 'Request', ask: 'news', sealed: lock(news, key, 'org/news') }))
+  writeFileSync(file, JSON.stringify({ apiVersion: 'pavedroads.dev/v1', kind: 'Request', ask: 'news', sealed: lock(news, key, 'company-org/news') }))
 }
 
 export const checksum = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex')

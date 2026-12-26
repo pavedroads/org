@@ -4,7 +4,7 @@
 # Afterwards the folder holds seen.json. Before the very first run it is empty. `lost` stands in it when there were runs and nothing of them is left.
 # When GitHub does not answer, this ends badly, because no answer does not mean "there was no run".
 set -eu
-api="repos/${GITHUB_REPOSITORY:=pavedroads/org}/actions"
+api="repos/${GITHUB_REPOSITORY:=pavedroads/company-org}/actions"
 mkdir -p "$1"
 rm -f "$1/seen.json" "$1/lost"
 # The numbers of GitHub do not follow the time, so the newest one is found by its time.

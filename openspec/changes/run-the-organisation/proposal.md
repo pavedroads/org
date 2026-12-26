@@ -2,13 +2,13 @@
 
 ## Why
 
-Who may do what decides everything else. On GitHub people, boards, rights and settings change by click, without a second person. In `org` they become files that two people agree on, and an hourly check keeps GitHub in step.
+Who may do what decides everything else. On GitHub people, boards, rights and settings change by click, without a second person. In `company-org` they become files that two people agree on, and an hourly check keeps GitHub in step.
 
 ## What Changes
 
 - One line in a team's file lets a person in and out, on GitHub and at our sign-in. Two short lists name guests, and who is on call.
 - Every team gets a board and a wiki, and nobody can lose them.
-- One list names every repository and the team that answers for it. The name of a repository says whose it is: one of our own its team, and that of an app its type and its name.
+- One list names every repository and the team that answers for it. The first word in the name of a repository says whose it is: `company-` is all of us, `platform-` and `security-` a team, `product-` an app, `team-` a wiki.
 - GitHub's settings stand in one folder. A click is put back within the hour, or somebody hears of it.
 - One file keeps packages, bases and pipelines current.
 - The few accounts that can do anything stand on a list, with two people each.
@@ -34,6 +34,6 @@ None. This is the first change.
 ## Impact
 
 - A right comes from a file only. Owners click only the list of buttons.
-- Leans on `specs/team-file`, `security-guardrails/approval`, `platform-clusters/alarms`, `platform-clusters/signals`, `platform-cli/github-link`, `platform-cli/clock` and `platform-cli/sign-in`.
+- Leans on `company-specs/team-file`, `security-guardrails/approval`, `platform-clusters/alarms`, `platform-clusters/signals`, `platform-cli/github-link`, `platform-cli/clock` and `platform-cli/sign-in`.
 - Pave, `security-guardrails/approval` and the sign-in read from here who is who.
 - By hand, by an owner: the buttons, the App `sign-in`, the board's template, the first pull request.
