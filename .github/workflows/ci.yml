@@ -8,7 +8,7 @@ permissions: {}
 jobs:
   # What every repository of ours goes through. The approval machine lets nothing in without it, not even the line of a new app.
   repository:
-    uses: pavedroads/platform-workflows/.github/workflows/repository.yml@v1.3.2
+    uses: pavedroads/platform-workflows/.github/workflows/repository.yml@v1.3.3
     permissions: {contents: read}
 
   check:

@@ -72,4 +72,4 @@ There are no releases here: what stands on `main` is what holds.
 
 **What to do when** somebody joins or leaves, a run is red, or a board is gone: [`docs/`](docs/README.md).
 
-This repository belongs to Security. It is one of several that make up [Paved Roads](https://github.com/pavedroads), a small and complete example of a developer platform. Licence: [MIT](LICENSE).
+Security answers for this repository. It is one of several that make up [Paved Roads](https://github.com/pavedroads), a small and complete example of a developer platform. Licence: [MIT](LICENSE).

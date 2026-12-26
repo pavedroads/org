@@ -16,8 +16,6 @@ const PRIVATE = 'security-scanning-results'
 /** The page of the handbook that says why a name stays used. */
 const TAKEN = 'name-is-taken'
 
-/** What belongs to all of us gets `company-` in front. An owner gives these three names on GitHub by hand, right before this list comes in, so their lines need no `was`. */
-const BY_HAND = ['company-handbook', 'company-org', 'company-specs']
 /** The name right before this one: one of our own without the word in front, and for an app what `company-specs` says. `was` names it for the one run that gives the new name. */
 export const olderName = (name: string): string | undefined => STAYS.includes(name) ? /^(?:company|platform|security)-(.+)$/.exec(name)?.[1] : namesOf(name)[0] === name ? namesOf(name)[1] : undefined
 
@@ -302,7 +300,6 @@ export function comparedWithBefore(before: Org, now: Org, text: string): Problem
   if (names) for (const old of before.repositories.values()) {
     const wiki = old.name.startsWith('team-'), line = repositoryCalled(now, old.name), app = appOf(old.name)
     const isIt = (name: string) => app ? appOf(name) === app : olderName(name) === old.name, other = [...now.repositories.values()].find(one => isIt(one.name))
-    if (!line && other && BY_HAND.includes(other.name)) continue
     if (!line && other) {
       if (olderName(other.name) === old.name) no(other.name, `${old.name} gets a new name here, so say what it was: ${written({ ...other, was: old.name })}.`)
       else no(other.name, `The repository of an app keeps its type for good, so write ${namesOf(old.name)[0]}, and not ${other.name}.`)
