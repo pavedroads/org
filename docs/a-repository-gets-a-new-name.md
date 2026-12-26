@@ -1,6 +1,6 @@
 # A repository gets a new name
 
-The name of a repository says whose it is. `platform-pave` and `security-guardrails` belong to Platform and Security, `product-api-payments` holds the app `payments` of a product team, and `team-checkout` is the wiki of Checkout. `.github`, `handbook`, `org` and `specs` have nothing in front: others ask for them by name, so they keep theirs.
+The name of a repository says whose it is. `platform-cli` and `security-guardrails` belong to Platform and Security, `product-api-payments` holds the app `payments` of a product team, and `team-checkout` is the wiki of Checkout. `.github`, `handbook`, `org` and `specs` have nothing in front: others ask for them by name, so they keep theirs.
 
 For an app the word in the middle is what it was made as: `api`, `web`, `worker`, `job`, or `custom` for one that fits none of the four. It keeps that type and its own name for good. A new app gets such a repository from its first day. The check refuses a line such as `loyalty: merchants`, and shows the one to write.
 
@@ -28,9 +28,9 @@ Never make a new repository with an old name. GitHub leads that name on only [as
 
 ## One of our own
 
-The line is the same, `platform-pave: {team: platform, was: old-name}`. What is different: others call these repositories, trust them, or check what they signed, and there GitHub leads nobody on. So the order counts:
+The line is the same, `platform-cli: {team: platform, was: old-name}`. What is different: others call these repositories, trust them, or check what they signed, and there GitHub leads nobody on. So the order counts:
 
-1. **`specs`.** Every program of ours takes the new words. With the ones from before a program takes `platform-pave` for an app.
+1. **`specs`.** Every program of ours takes the new words. With the ones from before a program takes `platform-cli` for an app.
 2. **The shared build, still under its old name.** A new version of it knows the new names, and Security adds that version to `build-versions.yaml`. Afterwards it would be too late: our own checks can't start any more until they call the new version.
 3. **Whoever checks signatures** gets the new signer beside the one of before: the last check in each cluster, the approval page and Pave.
 4. **The line.** The merge gives GitHub the new name within a minute. As the name from before, the check takes only the one without the team in front. If another word changes too, `olderName` in `programs/files.ts` has to know it for this one run, [as it did for `security-scanning`](https://github.com/pavedroads/org/pull/74).

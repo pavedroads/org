@@ -24,7 +24,7 @@ Between two marks on the front page Pave SHALL keep a card: purpose, lead, peopl
 
 ### Requirement: The team writes straight to main
 
-Everybody in the team SHALL be able to change a page on `main` alone. Everybody else, and every script or agent, SHALL propose, and somebody from the team decides. A run there may ask Pave for `site`, a new build of the site, and for nothing else (`platform-pave/github-link`).
+Everybody in the team SHALL be able to change a page on `main` alone. Everybody else, and every script or agent, SHALL propose, and somebody from the team decides. A run there may ask Pave for `site`, a new build of the site, and for nothing else (`platform-cli/github-link`).
 
 #### Scenario: Ben writes down a decision
 - **WHEN** Ben commits a page to `main`
@@ -60,7 +60,7 @@ A page MAY carry a date. When it has passed, one card, and never a second one, S
 
 ### Requirement: What ends is known 30 days before
 
-`team-platform/org/calendar.yaml` SHALL name everything that ends or needs another look, with its day and who looks after it. Thirty days before, Pave opens an issue (`platform-pave/clock`). What has a file of its own, such as a partner, keeps its day there.
+`team-platform/org/calendar.yaml` SHALL name everything that ends or needs another look, with its day and who looks after it. Thirty days before, Pave opens an issue (`platform-cli/clock`). What has a file of its own, such as a partner, keeps its day there.
 
 #### Scenario: The domain ends
 - **WHEN** `pavedroads.dev` ends in 30 days

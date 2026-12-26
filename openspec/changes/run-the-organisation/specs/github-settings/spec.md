@@ -63,7 +63,7 @@ Each public repository SHALL carry `main` (a pull request, and the check `approv
 
 ### Requirement: Few rights for each App
 
-`apps.yaml` SHALL name our six Apps, what each may do, and which workflow it trusts. Security SHALL hear of one that may do more. `org-admin`, `org-settings` and `porthos` SHALL have no key: each gets a token only for its workflow file, on `main`, for the starts named there. `sign-in`, for people (`platform-pave/sign-in`), SHALL have no right at all and be open to everybody, so that somebody new can prove their account.
+`apps.yaml` SHALL name our six Apps, what each may do, and which workflow it trusts. Security SHALL hear of one that may do more. `org-admin`, `org-settings` and `porthos` SHALL have no key: each gets a token only for its workflow file, on `main`, for the starts named there. `sign-in`, for people (`platform-cli/sign-in`), SHALL have no right at all and be open to everybody, so that somebody new can prove their account.
 
 #### Scenario: A branch tries
 - **WHEN** a branch changes `people.yml`, and its run asks for the rights of `org-admin`

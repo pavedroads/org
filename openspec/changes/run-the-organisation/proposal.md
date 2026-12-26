@@ -34,6 +34,6 @@ None. This is the first change.
 ## Impact
 
 - A right comes from a file only. Owners click only the list of buttons.
-- Leans on `specs/team-file`, `security-guardrails/approval`, `platform-clusters/alarms`, `platform-clusters/signals`, `platform-pave/github-link`, `platform-pave/clock` and `platform-pave/sign-in`.
+- Leans on `specs/team-file`, `security-guardrails/approval`, `platform-clusters/alarms`, `platform-clusters/signals`, `platform-cli/github-link`, `platform-cli/clock` and `platform-cli/sign-in`.
 - Pave, `security-guardrails/approval` and the sign-in read from here who is who.
 - By hand, by an owner: the buttons, the App `sign-in`, the board's template, the first pull request.
