@@ -4,7 +4,7 @@ The name of a repository says whose it is. `platform-cli` and `security-guardrai
 
 For an app the word in the middle is what it was made as: `api`, `web`, `worker`, `job`, or `custom` for one that fits none of the four. It keeps that type and its own name for good. A new app gets such a repository from its first day. The check refuses a line such as `loyalty: merchants`, and shows the one to write.
 
-So a repository gets a new name only when we change what stands in front, for all of them at once. All sixteen of ours have theirs since 25 December 2026. Nobody clicks it on GitHub. Somebody changes the lines, and the App `org-admin` does the rest.
+So the repository of an app gets a new name only when we change what stands in front, for all of them at once. That was on 25 December 2026. One of our own can also get another word behind its front, one that says better what is in it: `platform-cli` and `platform-archetypes` did on 26 December 2026. Nobody clicks it on GitHub. Only these two got their names by hand, [seconds before their lines](https://github.com/pavedroads/org/pull/79), because the approval page of that day could not read `was` for another word yet. Never the other way round: with the line first and no `was`, a run could make an empty repository of that name. Somebody changes the lines, and the App `org-admin` does the rest.
 
 ## One line
 
@@ -30,13 +30,14 @@ Never make a new repository with an old name. GitHub leads that name on only [as
 
 The line is the same, `platform-cli: {team: platform, was: old-name}`. What is different: others call these repositories, trust them, or check what they signed, and there GitHub leads nobody on. So the order counts:
 
-1. **`specs`.** Every program of ours takes the new words. With the ones from before a program takes `platform-cli` for an app.
+1. **`specs`** says the new names first. A program with the words from before takes `platform-cli` for an app, and one with the new words takes the old name for one. So the approval page, Pave and Porthos take the new words right after the line is in, the approval page first. `was` stays in the line until they have them.
 2. **The shared build, still under its old name.** A new version of it knows the new names, and Security adds that version to `build-versions.yaml`. Afterwards it would be too late: our own checks can't start any more until they call the new version.
 3. **Whoever checks signatures** gets the new signer beside the one of before: the last check in each cluster, the approval page and Pave.
 4. **The line.** The merge gives GitHub the new name within a minute. As the name from before, the check takes only the one without the team in front. If another word changes too, `olderName` in `programs/files.ts` has to know it for this one run, [as it did for `security-scanning`](https://github.com/pavedroads/org/pull/74).
-5. **Whoever calls something in it** names the new place, such as `pavedroads/platform-workflows/.github/workflows/repository.yml@v1.3.1`. Until then no check starts there, and the run says `startup_failure`.
-6. **An App that trusts a workflow in it.** An owner writes the new name into that rule, on the page of the App on GitHub, and `settings/apps.yaml` says it too. Until then the App opens nothing for this workflow.
-7. **New signatures.** Each one names the repository it was made in. So `platform-images` signs every copy once more, Porthos, our scanner, looks at every image once more, and our own programs are built anew.
+5. **Whoever calls something in it** names the new place, such as `pavedroads/platform-workflows/.github/workflows/repository.yml@v1.3.2`. Until then no check starts there, and the run says `startup_failure`.
+6. **Pave.** It asks GitHub for a pass by the name of the repository, and GitHub gives none for a name from before. So Pave reads and writes nothing there until its own next version runs. Have the pull request for that version ready before the line goes in. What waits for it goes on by itself, for a day. After 24 hours it ends as failed, and only the next change on `main` of that app brings a build again.
+7. **An App that trusts a workflow in it.** An owner writes the new name into that rule, on the page of the App on GitHub, and `settings/apps.yaml` says it too. Until then the App opens nothing for this workflow.
+8. **New signatures.** Each one names the repository it was made in. So `platform-images` signs every copy once more, Porthos, our scanner, looks at every image once more, and our own programs are built anew.
 
 ## What goes on by itself
 
@@ -44,7 +45,7 @@ The line is the same, `platform-cli: {team: platform, was: old-name}`. What is d
 |---|---|
 | Links to code, issues, pull requests and versions | GitHub leads them on |
 | `git pull` and `git push` in a clone from before | go on too. The new name for your clone: `git remote set-url origin https://github.com/pavedroads/product-api-payments` |
-| Calls to GitHub's API with the old name | GitHub leads them on |
+| Calls to GitHub's API with the old name | GitHub leads them on, but not the one that asks for a pass of an App |
 | Commits, issues, versions, rules, the rights of the team, cards on boards | stay with the repository. The next run compares rules and rights with our files |
 | The app: its address, its environments, what runs | goes by the name of the app, and that stays |
 
@@ -53,7 +54,9 @@ The line is the same, `platform-cli: {team: platform, was: old-name}`. What is d
 | | |
 |---|---|
 | Images from before | stay where they are, under the old name. The next build puts its image at `ghcr.io/pavedroads/product-api-payments` |
-| The page of an old version | says the old name in its command, and that is right: the certificate of that image says it too |
+| The page of an old version | says the old name in its command, and that is right: the certificate of that image says it too. The pages of `platform-cli` and `platform-archetypes` v1.0.0 ask for `--owner pavedroads` instead, which is right under both names |
+| What GitHub says one of our own is for | an owner changes this description by hand. A program writes it only for apps and wikis |
+| A key that Porthos, our scanner, once found in one of our own | its private issue keeps the old name, and the next round would open a second one. Security writes the new name into the last lines of that issue. For an app Porthos does it itself |
 | An action or a shared workflow in the repository | GitHub [does not lead on](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations) whoever calls it. No app has one, but our own do: [One of our own](#one-of-our-own) |
 | A site on GitHub Pages | its address has the name of the repository in it, and the old one ends. No app of ours has one |
 | An app that has ended | its repository is read-only, so it keeps its name |
