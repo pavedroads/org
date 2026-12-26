@@ -14,7 +14,7 @@
     "settings": "node programs/settings.ts"
   },
   "devDependencies": {
-    "@pavedroads/specs": "github:pavedroads/specs#d814c5b48067508331c9f6d344bb115575443a05",
+    "@pavedroads/specs": "github:pavedroads/specs#71a5a0adc001a8afa379f57bf7f10dbee7bb3f00",
     "@types/node": "26.6.12",
     "typescript": "7.1.2"
   }

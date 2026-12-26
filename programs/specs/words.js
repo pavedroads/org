@@ -50,8 +50,8 @@ export const noSecondPerson = 'no second person'
 export const tools = /** @type {const} */ (['platform-agents', 'platform-archetypes', 'platform-cli', 'platform-clusters', 'platform-workflows', 'security-guardrails', 'security-scanning'])
 /** No versions here, main is the truth. Shared file: repository.yml. Every repository team-NAME belongs to them too. */
 export const plain = /** @type {const} */ (['.github', 'handbook', 'org', 'platform-deployments', 'platform-images', 'security-scanning-results', 'specs'])
-/** What our repositories hold, in one word, and two things of ours with a name of their own: `pave` lives in platform-cli, and `porthos`, our scanner, in security-scanning. No app is called so. Some of these names are images in our own store, and nobody should take one thing for the other. */
-export const ourThings = /** @type {readonly string[]} */ ([...[...tools, ...plain].map(name => name.replace(/^(platform|security)-/, '')), 'pave', 'porthos'])
+/** What our repositories hold, in one word, and three things of ours with a name of their own: `pave` lives in platform-cli, `golden-paths` in platform-archetypes, and `porthos`, our scanner, in security-scanning. No app is called so. Some of these names are images in our own store, and nobody should take one thing for the other. */
+export const ourThings = /** @type {readonly string[]} */ ([...[...tools, ...plain].map(name => name.replace(/^(platform|security)-/, '')), 'golden-paths', 'pave', 'porthos'])
 
 /** Which shared file a repository has to call follows from its name alone. @param {string} repository @returns {'tool.yml' | 'repository.yml' | 'app.yml'} */
 export function sharedFileOf(repository) {
@@ -67,7 +67,7 @@ export const takenWords = /** @type {readonly string[]} */ ([...everybodyWords, 
 /** OpenRiti's own objects end like this, so no component or resource can. */
 export const takenEndings = /** @type {const} */ (['-next', '-rw', '-ro', '-r'])
 /** Can no app be called so? It is a word, a repository or a program of ours, or begins like a repository. @param {string} name */
-export const isTakenForApps = name => [...takenWords, ...tools, ...plain, ...ourThings, ...programs].includes(name) || /^(team|product|app)-/.test(name)
+export const isTakenForApps = name => [...takenWords, ...tools, ...plain, ...ourThings, ...programs].includes(name) || /^(team|product|app|platform|security)-/.test(name)
 
 /** The repository of the shared build, whose name stands in each of its signatures. Up to v1.1.0 it was called workflows, and what those versions signed still runs. @param {string} version */
 export const buildHome = version => (/^v1\.[01]\.\d+$/.test(version) ? 'workflows' : 'platform-workflows')
